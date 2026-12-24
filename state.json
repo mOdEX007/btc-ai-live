@@ -1,0 +1,37 @@
+{
+  "wallets": {
+    "OF1": 100000,
+    "HT1": 100000
+  },
+  "config": {
+    "marginMode": "ISOLATED",
+    "leverage": 5,
+    "riskPct": 0.01,
+    "feeSide": 0.0002,
+    "auto": true,
+    "enabled": {
+      "OF1": true,
+      "HT1": true
+    }
+  },
+  "positions": {},
+  "history": [],
+  "lastScan": {
+    "barT": 1798128000000,
+    "price": 48855.13,
+    "ema5": 46881.88611039906,
+    "ema20": 48127.554431059645,
+    "bull": false,
+    "ret4": -0.01044523870577807,
+    "tbr4": 0.4798187927283858,
+    "hh24": 49907.81,
+    "ll24": 46646.12,
+    "volSlPct": 0.04288491155353448,
+    "signals": {
+      "OF1": 0,
+      "HT1": 0
+    }
+  },
+  "lastRunAt": "2026-12-24T18:32:58.227Z",
+  "scanCount": 1
+}
