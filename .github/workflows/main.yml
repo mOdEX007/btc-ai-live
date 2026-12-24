@@ -1,0 +1,29 @@
+name: BTC AI 24x7 Monitor
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run OF1 + HT1 BTC Monitor
+        env:
+          WECHAT_CHANNEL: ${{ secrets.WECHAT_CHANNEL }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+        run: node bot_gha.mjs
+      - name: Save Cloud State
+        run: |
+          git config user.name "btc-ai-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state.json
+          git diff --staged --quiet || git commit -m "chore: update btc ai state [skip ci]"
+          git push
