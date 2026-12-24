@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BTCUSDT AI 云端自动交易室 (OF1 $100k + HT1 $100k)</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b1120;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px}
+  .wrap{max-width:1020px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #1e293b}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media(max-width:740px){.grid4,.grid2{grid-template-columns:1fr}}
+  .box{background:#111827;border:1px solid #1f2a3d;border-radius:12px;padding:14px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap}
+  .long{background:rgba(16,185,129,.18);color:#34d399;border:1px solid rgba(16,185,129,.35)}
+  .short{background:rgba(244,63,94,.18);color:#fb7185;border:1px solid rgba(244,63,94,.35)}
+  .watch{background:rgba(59,130,246,.16);color:#60a5fa;border:1px solid rgba(59,130,246,.35)}
+  .pulse{width:6px;height:6px;border-radius:50%;background:#34d399;animation:blink 1.4s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  .btn{border:1px solid #334155;background:#1e293b;color:#f1f5f9;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer}
+  .btn:hover{background:#334155}
+  .btn-blue{background:#2563eb;border-color:#3b82f6;color:#fff}
+  .cond{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px dashed rgba(51,65,85,.55)}
+  .cond:last-child{border-bottom:none}
+  .pos-card{border:1px solid #2b3b55;border-radius:10px;padding:12px;margin-bottom:8px;background:#0f172a}
+  .pos-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+  @media(max-width:680px){.pos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pos-cell{background:#111827;border:1px solid #1e293b;border-radius:8px;padding:7px 9px}
+  .pos-lbl{font-size:10px;color:#94a3b8;margin-bottom:2px}
+  .pos-val{font-size:12.5px;font-weight:700;color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  th,td{padding:7px 6px;border-bottom:1px solid #1e293b;text-align:left;white-space:nowrap}
+  th{color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <strong style="font-size:17px;color:#fff;">BTCUSDT AI 云端自动交易室（OF1 $100k + HT1 $100k）</strong>
+      <div id="subInfo" class="mono" style="font-size:11.5px;color:#94a3b8;margin-top:3px;">正在同步 GitHub 云端账本...</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span id="liveBadge" class="tag watch"><span class="pulse"></span>云端 7×24 运行中</span>
+      <button type="button" class="btn btn-blue" onclick="refreshAll()">↻ 刷新最新状态</button>
+      <button type="button" class="btn" onclick="exportJson()">导出备份</button>
+    </div>
+  </div>
+
+  <div class="grid4" id="kpiGrid"></div>
+  <div class="grid2" id="stratGrid"></div>
+
+  <div class="box">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <strong style="font-size:13.5px;color:#fff;">云端实时持仓（GitHub state.json 永久保存 · 关机照样盯盘）</strong>
+      <span class="tag watch">每15分钟自动扫描</span>
+    </div>
+    <div id="posBox" style="font-size:12.5px;color:#94a3b8;">正在读取持仓...</div>
+  </div>
+
+  <div class="box" style="overflow-x:auto;">
+    <strong style="font-size:13.5px;color:#fff;display:block;margin-bottom:8px;">历史成交明细（永久存云端）</strong>
+    <table class="mono">
+      <thead>
+        <tr><th>时间</th><th>策略</th><th>方向</th><th>模式/杠杆</th><th>开仓价</th><th>平仓价</th><th>数量BTC</th><th>手续费</th><th>离场</th><th>净R</th><th>净盈亏($)</th></tr>
+      </thead>
+      <tbody id="histBody"><tr><td colspan="11" style="text-align:center;color:#64748b;">暂无成交记录</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const DEFAULT_CLOUD = {
+  wallets: { OF1: 100000, HT1: 100000 },
+  config: { marginMode: 'ISOLATED', leverage: 5, riskPct: 0.01, feeSide: 0.0002 },
+  positions: {},
+  history: [],
+  lastScan: { price: 0, ema5: 0, ema20: 0, bull: false, tbr4: 0.5, ret4: 0, hh24: 0, ll24: 0, volSlPct: 0.02, signals: { OF1: 0, HT1: 0 } },
+  lastRunAt: null,
+  scanCount: 0
+};
+
+let CLOUD = DEFAULT_CLOUD;
+let LIVE_PRICE = null;
+let TICK_TIME = '--';
+
+function fmtTime(iso) {
+  if (!iso) return '--';
+  try { return new Date(iso).toLocaleString('zh-CN', { hour12: false }); } catch (e) { return String(iso); }
+}
+
+function eqOf(st, k, p) {
+  const pos = (st.positions || {})[k];
+  const un = pos && p > 0 ? (p - pos.entry) * pos.dir * pos.qty : 0;
+  return ((st.wallets && st.wallets[k]) || 100000) + un;
+}
+
+function render() {
+  const st = CLOUD || DEFAULT_CLOUD;
+  const s = st.lastScan || DEFAULT_CLOUD.lastScan;
+  const p = LIVE_PRICE || s.price || 0;
+  const ofEq = eqOf(st, 'OF1', p);
+  const htEq = eqOf(st, 'HT1', p);
+  const totEq = ofEq + htEq;
+  const cfg = st.config || DEFAULT_CLOUD.config;
+  const modeTxt = cfg.marginMode === 'CROSS' ? '全仓 CROSS' : '逐仓 ISOLATED';
+
+  document.getElementById('subInfo').textContent =
+    `云端已扫描 ${st.scanCount || 0} 次 · 上次云端执行：${fmtTime(st.lastRunAt)} · 秒级跳动：${TICK_TIME}`;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="box">
+      <div style="font-size:11px;color:#94a3b8;">BTC 实时价格 (USDT)</div>
+      <div class="mono" style="font-size:21px;font-weight:800;color:#fff;margin-top:3px;">${p > 0 ? '$' + p.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '--'}</div>
+    </div>
+    <div class="box">
+      <div style="font-size:11px;color:#94a3b8;">双账户合计 (初始$200k)</div>
+      <div class="mono" style="font-size:21px;font-weight:800;margin-top:3px;color:${totEq >= 200000 ? '#34d399' : '#fb7185'}">$${totEq.toLocaleString('en-US', { maximumFractionDigits: 0 })}</div>
+    </div>
+    <div class="box">
+      <div style="font-size:11px;color:#94a3b8;">OF1 独立账户 (初始$100k)</div>
+      <div class="mono" style="font-size:21px;font-weight:800;margin-top:3px;color:${ofEq >= 100000 ? '#34d399' : '#fb7185'}">$${ofEq.toLocaleString('en-US', { maximumFractionDigits: 0 })}</div>
+    </div>
+    <div class="box">
+      <div style="font-size:11px;color:#94a3b8;">HT1 独立账户 (初始$100k)</div>
+      <div class="mono" style="font-size:21px;font-weight:800;margin-top:3px;color:${htEq >= 100000 ? '#34d399' : '#fb7185'}">$${htEq.toLocaleString('en-US', { maximumFractionDigits: 0 })}</div>
+    </div>`;
+
+  const ofPos = (st.positions || {}).OF1;
+  const htPos = (st.positions || {}).HT1;
+  const ofTbrOk = s.bull ? s.tbr4 > 0.56 : s.tbr4 < 0.44;
+  const ofRetOk = s.bull ? s.ret4 > 0.01 : s.ret4 < -0.01;
+
+  document.getElementById('stratGrid').innerHTML = `
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:#fff;font-size:14px;">OF1 · 日线顺势 + 4H 主动失衡</strong>
+        <span class="tag ${ofPos ? (ofPos.dir === 1 ? 'long' : 'short') : 'watch'}">${ofPos ? (ofPos.dir === 1 ? '持多 LONG' : '持空 SHORT') : '云端盯盘中'}</span>
+      </div>
+      <div class="cond"><span style="color:#94a3b8;">① 日线 EMA5 / EMA20</span><span class="mono" style="color:${s.bull ? '#34d399' : '#fb7185'}">$${Math.round(s.ema5)} / $${Math.round(s.ema20)} → ${s.bull ? '只做多' : '只做空'}</span></div>
+      <div class="cond"><span style="color:#94a3b8;">② 4H 主动买盘 (${s.bull ? '>56%' : '<44%'})</span><span class="mono" style="color:${ofTbrOk ? '#34d399' : '#e2e8f0'}">${((s.tbr4 || 0) * 100).toFixed(1)}% ${ofTbrOk ? '✓' : '✗'}</span></div>
+      <div class="cond"><span style="color:#94a3b8;">③ 4H 涨跌幅 (${s.bull ? '>+1.0%' : '<-1.0%'})</span><span class="mono" style="color:${ofRetOk ? '#34d399' : '#e2e8f0'}">${s.ret4 >= 0 ? '+' : ''}${((s.ret4 || 0) * 100).toFixed(2)}% ${ofRetOk ? '✓' : '✗'}</span></div>
+      <div style="font-size:10.5px;color:#64748b;margin-top:6px;">${cfg.leverage || 5}x ${modeTxt} · 单笔风险 ${((cfg.riskPct || 0.01) * 100).toFixed(1)}% · 2.2× 跟踪止损</div>
+    </div>
+
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:#fff;font-size:14px;">HT1 · 5/20 日 EMA + 24h 突破</strong>
+        <span class="tag ${htPos ? (htPos.dir === 1 ? 'long' : 'short') : 'watch'}">${htPos ? (htPos.dir === 1 ? '持多 LONG' : '持空 SHORT') : '云端盯盘中'}</span>
+      </div>
+      <div class="cond"><span style="color:#94a3b8;">① 日线 EMA5 / EMA20</span><span class="mono" style="color:${s.bull ? '#34d399' : '#fb7185'}">$${Math.round(s.ema5)} / $${Math.round(s.ema20)} → ${s.bull ? '只做多' : '只做空'}</span></div>
+      <div class="cond"><span style="color:#94a3b8;">② 现价 vs 24h 高点 (突破做多)</span><span class="mono" style="color:${p > s.hh24 ? '#34d399' : '#e2e8f0'}">$${Math.round(p)} / $${Math.round(s.hh24)} ${p > s.hh24 ? '✓' : ''}</span></div>
+      <div class="cond"><span style="color:#94a3b8;">③ 现价 vs 24h 低点 (跌破做空)</span><span class="mono" style="color:${p < s.ll24 ? '#fb7185' : '#e2e8f0'}">$${Math.round(p)} / $${Math.round(s.ll24)} ${p < s.ll24 ? '✓' : ''}</span></div>
+      <div style="font-size:10.5px;color:#64748b;margin-top:6px;">${cfg.leverage || 5}x ${modeTxt} · 单笔风险 ${((cfg.riskPct || 0.01) * 100).toFixed(1)}% · 2.5× 跟踪止损</div>
+    </div>`;
+
+  const keys = Object.keys(st.positions || {});
+  document.getElementById('posBox').innerHTML = keys.length ? keys.map(k => {
+    const pos = st.positions[k];
+    const gross = p > 0 ? (p - pos.entry) * pos.dir * pos.qty : 0;
+    const roe = pos.margin > 0 ? (gross / pos.margin) * 100 : 0;
+    const r = pos.riskUsd > 0 ? gross / pos.riskUsd : 0;
+    return `<div class="pos-card" style="border-color:${pos.dir === 1 ? 'rgba(16,185,129,.55)' : 'rgba(244,63,94,.55)'}">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="tag ${pos.dir === 1 ? 'long' : 'short'}">${k} · ${pos.dir === 1 ? '做多 LONG' : '做空 SHORT'} · ${pos.lev}x ${pos.marginMode === 'CROSS' ? '全仓' : '逐仓'}</span>
+        <span class="mono" style="font-weight:800;font-size:13px;color:${gross >= 0 ? '#34d399' : '#fb7185'}">${gross >= 0 ? '+' : ''}$${gross.toFixed(2)} (${roe >= 0 ? '+' : ''}${roe.toFixed(2)}% ROE · ${r >= 0 ? '+' : ''}${r.toFixed(2)}R)</span>
+      </div>
+      <div class="pos-grid">
+        <div class="pos-cell"><div class="pos-lbl">开仓点位</div><div class="pos-val mono">$${pos.entry.toFixed(1)}</div></div>
+        <div class="pos-cell"><div class="pos-lbl">止损 / 跟踪止损</div><div class="pos-val mono" style="color:#fbbf24;">$${pos.stop.toFixed(1)}</div></div>
+        <div class="pos-cell"><div class="pos-lbl">预估强平价 (LIQ)</div><div class="pos-val mono" style="color:#fb7185;">$${pos.liqPrice.toFixed(1)}</div></div>
+        <div class="pos-cell"><div class="pos-lbl">数量 / 保证金</div><div class="pos-val mono">${pos.qty.toFixed(4)} BTC / $${Math.round(pos.margin)}</div></div>
+      </div>
+    </div>`;
+  }).join('') : '<div style="padding:14px;text-align:center;border:1px dashed #334155;border-radius:10px;background:#0f172a;">当前空仓 · GitHub 云端每 15 分钟自动扫描一次币安实时 4H K 线，满足条件立即开单并更新到这里。</div>';
+
+  const hist = st.history || [];
+  document.getElementById('histBody').innerHTML = hist.length ? hist.slice().reverse().map(h => `
+    <tr>
+      <td>${fmtTime(h.time)}</td><td><b>${h.strat}</b></td>
+      <td style="color:${h.dir === 'LONG' ? '#34d399' : '#fb7185'}">${h.dir}</td>
+      <td>${h.modeLev || ''}</td><td>$${Number(h.entry).toFixed(1)}</td><td>$${Number(h.exit).toFixed(1)}</td>
+      <td>${Number(h.qty).toFixed(4)}</td><td>$${Number(h.totalFee || 0).toFixed(2)}</td><td>${h.reason}</td>
+      <td style="color:${h.netR >= 0 ? '#34d399' : '#fb7185'}">${h.netR >= 0 ? '+' : ''}${Number(h.netR).toFixed(2)}R</td>
+      <td style="color:${h.pnlUsd >= 0 ? '#34d399' : '#fb7185'}">${h.pnlUsd >= 0 ? '+' : ''}$${Number(h.pnlUsd).toFixed(2)}</td>
+    </tr>`).join('') : '<tr><td colspan="11" style="text-align:center;color:#64748b;">暂无成交记录</td></tr>';
+}
+
+async function fetchState() {
+  try {
+    const r = await fetch('./state.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.wallets) CLOUD = j;
+    }
+  } catch (e) {}
+  render();
+}
+
+async function fetchTicker() {
+  try {
+    const r = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT', { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      const p = parseFloat(j && j.price);
+      if (p > 1000) {
+        LIVE_PRICE = p;
+        TICK_TIME = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        render();
+      }
+    }
+  } catch (e) {}
+}
+
+function refreshAll() { fetchState(); fetchTicker(); }
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(CLOUD || {}, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'btc_ai_cloud_backup.json';
+  a.click();
+}
+
+render();
+refreshAll();
+setInterval(fetchTicker, 3000);
+setInterval(fetchState, 60000);
+</script>
+</body>
+</html>
