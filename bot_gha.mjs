@@ -176,9 +176,10 @@ export function processScan(s,a,minutes,now,price){
   s.lastScan=scan;s.lastRunAt=iso(now);s.cursor=end;s.scanCount++;s.quote=price;
   return events;
 }
-export async function entryMinute(ts,bar,entry,request=get){
+export async function entryMinute(ts,bar,entry,request=get,whole=false){
+  const start=whole?bar.t:ts;
   const end=bar.t+M;
-  let query='startTime='+ts+'&endTime='+(end-1),next=null,hi=entry,lo=entry,close=entry,last=ts;
+  let query='startTime='+start+'&endTime='+(end-1),next=null,hi=entry,lo=entry,close=entry,last=start;
   for(let page=0;page<100;page++){
     const ticks=await request('aggTrades?symbol=BTCUSDT&'+query+'&limit=1000');
     assert(Array.isArray(ticks)&&ticks.length<=1000,'开仓分钟数据异常');
@@ -186,10 +187,13 @@ export async function entryMinute(ts,bar,entry,request=get){
     for(const x of ticks){
       assert(Number.isSafeInteger(x.a)&&(next===null||x.a===next)&&Number.isSafeInteger(x.T)&&x.T>=last&&positive(+x.p),'成交序列不完整');
       if(x.T>=end){done=true;break}
-      next=x.a+1;last=x.T;close=+x.p;hi=Math.max(hi,close);lo=Math.min(lo,close);
+      next=x.a+1;last=x.T;close=+x.p;
+      if(x.T<ts)continue;
+      hi=Math.max(hi,close);lo=Math.min(lo,close);
     }
     if(done||ticks.length<1000){
-      assert((next!==null||bar.c===entry)&&close===bar.c,'开仓分钟收盘价不匹配');
+      if(!whole&&(next===null||close!==bar.c))return entryMinute(ts,bar,entry,request,true);
+      assert((next!==null||bar.v===0)&&close===bar.c&&hi<=Math.max(entry,bar.h??hi)&&lo>=Math.min(entry,bar.l??lo),'开仓分钟成交不匹配');
       return {o:entry,h:hi,l:lo,c:close};
     }
     query='fromId='+next;
@@ -210,24 +214,7 @@ async function run(){
   if(s.cache?.length===289 && s.cache.at(-1).t<begin){
     a=s.cache.concat(await bars(F,s.cache.at(-1).t+F,begin));
   }else a=await bars(F,begin-28800*F,begin);
-  const end=Math.floor(Date.now()/M)*M, edge=Math.floor(end/F)*F;
-  if(edge>begin)a.push(...await bars(F,begin,edge));
-  const prev=s.cursor??end;
-  assert(prev<=end&&prev%M===0);
-  const held=Object.keys(s.positions).length;
-  const minutes=held?await bars(M,prev,end):[];
-  // Remove pre-entry trades in a partial minute. Use observed ticks only.
-  for(const p of Object.values(s.positions)){
-    const ts=Date.parse(p.entryTime),b=minutes.find(x=>x.t<ts&&ts<x.t+M);
-    if(!b)continue;
-    b.partial??={};
-    b.partial[p.id]=await entryMinute(ts,b,p.entry);
-
-  }
-
-  const ticker=await get('ticker/price?symbol=BTCUSDT');
-  const now=Date.now();
-  assert(Math.floor(now/M)*M===end,'扫描跨分钟，保留原账本等待下一次');
+  const {now,edge,minutes,ticker}=await catchUp(s,a,begin);
   assert(a.slice(-289).every((b,i)=>b.t===edge-(289-i)*F&&positive(b.c)),'缓存K线不连续');
   if(mode==='check'){
     assert(positive(+ticker.price));
@@ -269,3 +256,31 @@ async function notify(){
   }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await(process.argv[2]==='notify'?notify():run());
+
+export async function catchUp(s,a,begin,clock=Date.now,read=bars,request=get){
+  let edge=begin,prev=s.cursor,minutes=[],nextMinute=prev;
+  const positions=Object.values(s.positions),partials=new Map();
+  for(let attempt=0;attempt<4;attempt++){
+    const end=Math.floor(clock()/M)*M,target=Math.floor(end/F)*F;
+    assert(target>=edge&&(!positions.length||(Number.isSafeInteger(nextMinute)&&nextMinute<=end&&nextMinute%M===0)));
+    if(target>edge)a.push(...await read(F,edge,target));
+    edge=target;
+    if(positions.length&&nextMinute<end){
+      const fresh=await read(M,nextMinute,end);
+      for(const p of positions){
+        const ts=Date.parse(p.entryTime),b=fresh.find(x=>x.t<ts&&ts<x.t+M);
+        if(!b)continue;
+        const key=ts+'-'+p.entry;
+        if(!partials.has(key))partials.set(key,await entryMinute(ts,b,p.entry,request));
+        b.partial??={};
+        b.partial[p.id]=partials.get(key);
+      }
+      minutes.push(...fresh);
+      nextMinute=end;
+    }
+    const ticker=await request('ticker/price?symbol=BTCUSDT');
+    const now=clock();
+    if(Math.floor(now/M)*M===end)return {now,edge,minutes,ticker};
+  }
+  throw Error('连续跨分钟未能同步，保留原账本');
+}

@@ -9,10 +9,10 @@ on:
     inputs:
       mode:
         type: choice
-        description: 'check 只读验收 / activate 启动三账户'
+        description: 'check 只读 / scheduled 日常扫描 / activate 首次启用'
         required: true
         default: check
-        options: [check, activate]
+        options: [check, scheduled, activate]
 permissions:
   contents: write
 concurrency:
@@ -36,7 +36,7 @@ jobs:
         run: node bot_gha.mjs check
       - name: Scan
         env:
-          MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode || (github.event.head_commit.message == 'Deploy three independent BTC paper accounts with OF5 funding and notifications' && 'activate') || 'check' }}
+          MODE: ${{ inputs.mode || (github.event_name == 'push' && github.event.head_commit.message != 'Harden paper scan rollover and entry checks; support scheduled dispatch' && 'check') || 'scheduled' }}
         run: node bot_gha.mjs "$MODE"
       - name: Save Cloud State
         if: hashFiles('.of5-events') != ''
