@@ -84,13 +84,16 @@ export function signal(a){
   assert(prev.length===288);
   const ema=n=>a.slice(1).reduce((e,x)=>e+2*(x.c-e)/(n+1),a[0]['e'+n]??a[0].c);
   const ema5=ema(1440),ema20=ema(5760),bull=ema5>ema20,bear=ema5<ema20;
-  const sum=k=>recent.reduce((v,x)=>v+x[k],0);
-  const tbr4=sum('v')?sum('tb')/sum('v'):null,ret4=last.c/a.at(-49).c-1;
+  // BTCUSDT spot: compare integer price cents and BTC units at strict thresholds.
+  const units=k=>recent.reduce((v,x)=>v+Math.round(x[k]*1e8),0);
+  const volume=units('v'),buy=units('tb'),price=Math.round(last.c*100),base=Math.round(a.at(-49).c*100);
+  assert(Number.isSafeInteger(volume*25)&&buy>=0&&buy<=volume&&base>0);
+  const tbr4=volume?buy/volume:null,ret4=(price-base)/base;
   const hh24=Math.max(...prev.map(x=>x.h)),ll24=Math.min(...prev.map(x=>x.l));
   const seq=a.slice(-289),lr=prev.map((b,i)=>Math.log(seq[i+1].c/b.c));
   const avg=lr.reduce((a,b)=>a+b)/288;
   const volSlPct=Math.max(.008,Math.sqrt(lr.reduce((s,x)=>s+(x-avg)**2,0)));
-  const of=bull&&tbr4>.56&&ret4>.01?1:bear&&tbr4!==null&&tbr4<.44&&ret4<-.01?-1:0;
+  const of=bull&&25*buy>14*volume&&100*price>101*base?1:bear&&25*buy<11*volume&&100*price<99*base?-1:0;
   const ht=bull&&last.c>hh24?1:bear&&last.c<ll24?-1:0;
   return {barT:last.t,price:last.c,ema5,ema20,bull,ret4,tbr4,hh24,ll24,volSlPct,signals:{OF1:of,HT1:ht,OF5:of}};
 }
