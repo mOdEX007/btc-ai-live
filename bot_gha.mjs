@@ -1,126 +1,271 @@
-import fs from "node:fs";
-import path from "node:path";
-
-const INIT_CAPITAL = 100000;
-const MMR = 0.004;
-const STATE_PATH = path.resolve("state.json");
-const STRATS = {
-  OF1: { trailMult: 2.2, maxBars: 60 },
-  HT1: { trailMult: 2.5, maxBars: 84 }
-};
-
-function defaultState() {
-  return {
-    wallets: { OF1: INIT_CAPITAL, HT1: INIT_CAPITAL },
-    config: { marginMode: "ISOLATED", leverage: 5, riskPct: 0.01, feeSide: 0.0002, auto: true, enabled: { OF1: true, HT1: true } },
-    positions: {}, history: [], lastScan: null, lastRunAt: null, scanCount: 0
-  };
-}
-
-function loadState() {
-  try {
-    if (fs.existsSync(STATE_PATH)) {
-      const d = JSON.parse(fs.readFileSync(STATE_PATH, "utf8"));
-      if (d && d.wallets && typeof d.wallets.OF1 === "number") return Object.assign(defaultState(), d);
+import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+const M=60000,F=5*M,DAY=1440*M,root='https://data-api.binance.vision/api/v3/';
+const ids=['OF1','HT1','OF5'],iso=t=>new Date(t).toISOString();
+const risk={OF1:.01,HT1:.01,OF5:.05}, fee=.0005, slip=.0001;
+const positive=x=>Number.isFinite(x)&&x>0;
+export function migrate(s,now){
+  assert(s.config?.enabled && typeof s.config.auto==='boolean' && Array.isArray(s.history) &&
+    s.positions && !Array.isArray(s.positions) && Number.isInteger(s.scanCount),'账本不完整，停止');
+  for(const k of ids.slice(0,2))assert(Number.isFinite(s.wallets[k]) && typeof s.config.enabled[k]==='boolean');
+  if(s.schema!==3){
+    assert(!('schema' in s)&&!('OF5' in s.wallets)&&!s.positions.OF5&&!s.history.some(h=>h.strat==='OF5'),'拒绝重复注资');
+    assert(!Object.keys(s.positions).length,'旧版尚有持仓，请保留原程序，等空仓再升级');
+    const original=structuredClone(s.config);
+    s.funding=[];s.schema=3;s.wallets.OF5=100000;s.config.enabled.OF5=true;
+    s.migration={at:iso(now),priorCount:s.history.length,oldConfig:original,added:100000};
+    s.cooldown={OF1:0,HT1:0,OF5:0};
+    for(const h of s.history)if(ids.includes(h.strat)){
+      assert(Number.isFinite(Date.parse(h.time)));
+      s.cooldown[h.strat]=Math.max(s.cooldown[h.strat],Date.parse(h.time)+120*M);
     }
-  } catch (e) {}
-  return defaultState();
+    Object.assign(s.config,{riskByAccount:risk,riskPct:.01,leverage:5,marginMode:'ISOLATED',feeSide:fee,slipSide:slip,source:'BTCUSDT SPOT',notifyOnly:'OF5'});
+    s.lastScan=null;s.lastRunAt=null;
+  }
+  assert(Array.isArray(s.funding)&&s.migration?.added===100000&&s.history.length>=s.migration.priorCount);
+  for(const k of ids)assert(Number.isFinite(s.wallets[k])&&Number.isFinite(s.cooldown[k])&&typeof s.config.enabled[k]==='boolean');
+  for(const [k,p] of Object.entries(s.positions))assert(ids.includes(k)&&[1,-1].includes(p.dir)&&[p.entry,p.qty,p.slD,p.stop,p.best,p.openFee,p.riskUsd,p.margin,p.liqPrice].every(positive)&&Number.isFinite(Date.parse(p.entryTime))&&s.cursor&&Number.isFinite(p.openSlip)&&p.id);
+  // Reconcile all settled P&L and open charges, never reset or repair a mismatch.
+  assert(Object.keys(s.wallets).length===3 && Number.isInteger(s.migration.priorCount));
+  const expected={OF1:100000,HT1:100000,OF5:100000}, seen=new Set(), funds=new Map(),times=new Set();
+  for(const x of s.funding){
+    const key=x.id+'@'+x.ts;
+    assert(!times.has(key)&&Number.isFinite(x.cost)&&Math.abs(x.cost-x.qty*x.dir*x.mark*x.rate)<1e-6);
+    times.add(key);funds.set(x.id,(funds.get(x.id)||0)+x.cost);
+  }
+  function checkTrade(p,k){
+    assert(p.id?.startsWith(k+'-')&&!seen.has(p.id),'交易编号缺失或重复');
+    seen.add(p.id);
+    assert(Math.abs((funds.get(p.id)??0)-(p.funding??0))<1e-6,'资金费不平');
+    funds.delete(p.id);
+  }
+  s.history.forEach((h,i)=>{
+    assert(ids.includes(h.strat)&&Number.isFinite(h.pnlUsd)&&Number.isFinite(Date.parse(h.time)));
+    if(i>=s.migration.priorCount)checkTrade(h,h.strat);
+    expected[h.strat]+=h.pnlUsd;
+  });
+  for(const [k,p] of Object.entries(s.positions)){
+    checkTrade(p,k);expected[k]-=p.openFee+p.openSlip+(p.funding??0);
+  }
+  assert(!funds.size,'资金费找不到对应交易');
+  for(const k of ids)assert(Math.abs(expected[k]-s.wallets[k])<.005,'账户对账失败 '+k+'，保留原账本');
+  if(s.cache){
+    assert(s.cache.length===289 && positive(s.cache[0].e1440)&&positive(s.cache[0].e5760));
+    assert(s.cache.at(-1).t===s.lastScan?.barT && s.cache.every((b,i)=>b.t===s.lastScan.barT-(288-i)*F&&[b.o,b.c,b.l,b.h].every(positive)&&b.v>=b.tb&&b.tb>=0),'缓存异常');
+  }
+  return s;
 }
-
-async function sendWeChat(title, content) {
-  const ch = process.env.WECHAT_CHANNEL || "serverchan";
-  const sc = process.env.SERVERCHAN_SENDKEY || "";
-  const pp = process.env.PUSHPLUS_TOKEN || "";
-  const wc = process.env.WECOM_WEBHOOK || "";
-  try {
-    if (ch === "serverchan" && sc) {
-      await fetch(`https://sctapi.ftqq.com/${encodeURIComponent(sc)}.send`, { method: "POST", body: new URLSearchParams({ title, desp: content }) });
-    } else if (ch === "pushplus" && pp) {
-      await fetch("https://www.pushplus.plus/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: pp, title, content, template: "markdown" }) });
-    } else if (ch === "wecom" && wc) {
-      await fetch(wc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msgtype: "markdown", markdown: { content: `**${title}**\n${content}` } }) });
-    }
-  } catch (e) { console.error("WeChat push error:", e); }
+async function get(route){
+  const r=await fetch(root+route,{signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Error('Spot HTTP '+r.status);
+  return r.json();
 }
-
-function ema(vals, p) {
-  const k = 2 / (p + 1);
-  let e = vals[0];
-  for (let i = 1; i < vals.length; i++) e = vals[i] * k + e * (1 - k);
-  return e;
-}
-
-async function main() {
-  const st = loadState();
-  const r = await fetch("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=4h&limit=150");
-  if (!r.ok) throw new Error(`Binance HTTP ${r.status}`);
-  const raw = await r.json();
-  const candles = raw.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5], tb: +k[9] }));
-  const last = candles.at(-1), closes = candles.map(x => x.c);
-  const ema5 = ema(closes, 30), ema20 = ema(closes, 120);
-  const ret4 = last.o > 0 ? last.c / last.o - 1 : 0;
-  const tbr4 = last.v > 0 ? last.tb / last.v : 0.5;
-  const prev24 = candles.slice(-7, -1);
-  const hh24 = Math.max(...prev24.map(x => x.h)), ll24 = Math.min(...prev24.map(x => x.l));
-  let s2 = 0, cnt = 0;
-  for (let i = closes.length - 18; i < closes.length; i++) { const lr = Math.log(closes[i] / closes[i - 1]); s2 += lr * lr; cnt++; }
-  const volSlPct = Math.max(0.008, Math.min(0.06, Math.sqrt(s2 / cnt) * Math.sqrt(6)));
-  const bull = ema5 >= ema20;
-  const signals = {
-    OF1: bull && tbr4 > 0.56 && ret4 > 0.01 ? 1 : (!bull && tbr4 < 0.44 && ret4 < -0.01 ? -1 : 0),
-    HT1: bull && last.c > hh24 ? 1 : (!bull && last.c < ll24 ? -1 : 0)
-  };
-  const price = last.c, cfg = st.config;
-
-  for (const k of Object.keys(st.positions)) {
-    const pos = st.positions[k], def = STRATS[k];
-    const isNew = pos.entryBarT && last.t > pos.entryBarT;
-    const hi = isNew ? last.h : price, lo = isNew ? last.l : price;
-    if (last.t !== pos.lastEvalT) { pos.barsHeld = (pos.barsHeld || 0) + 1; pos.lastEvalT = last.t; }
-    let exitPrice = null, reason = null;
-    if (pos.dir === 1) {
-      if (lo <= pos.liqPrice) { exitPrice = pos.liqPrice; reason = "LIQ"; }
-      else if (lo <= pos.stop) { exitPrice = pos.stop; reason = pos.stop > pos.entry ? "TRAIL" : "SL"; }
-      else if (hi > pos.best) { pos.best = hi; pos.stop = Math.max(pos.stop, pos.best - def.trailMult * pos.slD); }
-    } else {
-      if (hi >= pos.liqPrice) { exitPrice = pos.liqPrice; reason = "LIQ"; }
-      else if (hi >= pos.stop) { exitPrice = pos.stop; reason = pos.stop < pos.entry ? "TRAIL" : "SL"; }
-      else if (lo < pos.best) { pos.best = lo; pos.stop = Math.min(pos.stop, pos.best + def.trailMult * pos.slD); }
-    }
-    if (!reason && pos.barsHeld >= def.maxBars) { exitPrice = price; reason = "MAX_HOLD"; }
-    if (reason) {
-      const gross = (exitPrice - pos.entry) * pos.dir * pos.qty;
-      const closeFee = pos.qty * exitPrice * cfg.feeSide;
-      st.wallets[k] += gross - closeFee;
-      const net = gross - pos.openFee - closeFee;
-      const netR = pos.riskUsd > 0 ? net / pos.riskUsd : 0;
-      st.history.push({ time: new Date().toISOString(), strat: k, dir: pos.dir === 1 ? "LONG" : "SHORT", modeLev: `${pos.marginMode==="CROSS"?"全仓":"逐仓"}${pos.lev}x`, entry: pos.entry, exit: exitPrice, qty: pos.qty, totalFee: pos.openFee + closeFee, reason, netR, pnlUsd: net });
-      delete st.positions[k];
-      await sendWeChat(`【平仓 ${k}】${netR>=0?"+":""}${netR.toFixed(2)}R`, `原因 ${reason} · 净盈亏 $${net.toFixed(2)} · 净值 $${st.wallets[k].toFixed(2)}`);
+async function bars(step,start,end){
+  const arr=[];
+  while(start<end){
+    const n=Math.min(1000,(end-start)/step);
+    const a=await get('klines?symbol=BTCUSDT&interval='+step/M+'m&startTime='+start+'&endTime='+(end-1)+'&limit='+n);
+    assert(a.length===n,'现货K线缺口，暂停');
+    for(const x of a){
+      assert([0,1,2,3,4,5,6,9].every(i=>x[i]!=null&&x[i]!==''&&Number.isFinite(+x[i])));
+      const b={t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],tb:+x[9]};
+      assert(b.t===start&&+x[6]===start+step-1&&[b.o,b.h,b.l,b.c].every(positive)&&b.l<=Math.min(b.o,b.c)&&b.h>=Math.max(b.o,b.c)&&b.tb>=0&&b.v>=b.tb,'K线校验失败');
+      arr.push(b);start+=step;
     }
   }
+  return arr;
+}
+export function signal(a){
+  const last=a.at(-1),prev=a.slice(-289,-1),recent=a.slice(-48);
+  assert(prev.length===288);
+  const ema=n=>a.slice(1).reduce((e,x)=>e+2*(x.c-e)/(n+1),a[0]['e'+n]??a[0].c);
+  const ema5=ema(1440),ema20=ema(5760),bull=ema5>ema20,bear=ema5<ema20;
+  const sum=k=>recent.reduce((v,x)=>v+x[k],0);
+  const tbr4=sum('v')?sum('tb')/sum('v'):null,ret4=last.c/a.at(-49).c-1;
+  const hh24=Math.max(...prev.map(x=>x.h)),ll24=Math.min(...prev.map(x=>x.l));
+  const seq=a.slice(-289),lr=prev.map((b,i)=>Math.log(seq[i+1].c/b.c));
+  const avg=lr.reduce((a,b)=>a+b)/288;
+  const volSlPct=Math.max(.008,Math.sqrt(lr.reduce((s,x)=>s+(x-avg)**2,0)));
+  const of=bull&&tbr4>.56&&ret4>.01?1:bear&&tbr4!==null&&tbr4<.44&&ret4<-.01?-1:0;
+  const ht=bull&&last.c>hh24?1:bear&&last.c<ll24?-1:0;
+  return {barT:last.t,price:last.c,ema5,ema20,bull,ret4,tbr4,hh24,ll24,volSlPct,signals:{OF1:of,HT1:ht,OF5:of}};
+}
+// Costs are signed: positive = debit, negative = credit. Do not reopen or resize past trades.
+export function settle(s,p,ts,mark,rate=.0001,estimated=true){
+  if(ts<=Date.parse(p.entryTime)||s.funding.some(x=>x.ts===ts&&x.id===p.id))return;
+  const cost=p.dir*p.qty*mark*rate;
+  s.funding.push({ts,month:iso(ts).slice(0,7),id:p.id,dir:p.dir,qty:p.qty,mark,rate,cost,estimated});
+  s.wallets.OF5-=cost;
+  p.funding=(p.funding||0)+cost;
+}
+export function reconcile(s,rates){
+  for(const x of s.funding){
+    if(!x.estimated||!Object.hasOwn(rates,x.ts))continue;
+    const [rate,mark]=rates[x.ts];
+    assert(positive(mark)&&Math.abs(rate)<.1);
+    const cost=x.dir*x.qty*mark*rate,delta=cost-x.cost;
+    const h=s.history.find(h=>h.strat==='OF5'&&h.id===x.id);
+    if(h){h.funding+=delta;h.pnlUsd-=delta;h.netR=h.pnlUsd/h.riskUsd}
+    else{assert(s.positions.OF5?.id===x.id);s.positions.OF5.funding+=delta}
+    s.wallets.OF5-=delta;
+    Object.assign(x,{estimated:false,originalCost:x.cost,rate,mark,cost,delta});
+  }
+}
+const scanGap=(s,edge)=>s.lastScan?(edge-s.lastScan.barT)/F-2:0;
+export function processScan(s,a,minutes,now,price){
+  const end=Math.floor(now/M)*M,edge=Math.floor(end/F)*F,events=[];
+  assert(positive(price)&&a.at(-1).t===edge-F&&(!s.cursor||end>=s.cursor));
+  if(Object.keys(s.positions).length)assert(minutes.length===(end-s.cursor)/M&&minutes.every((b,i)=>b.t===s.cursor+i*M),'分钟序列不完整');
+  s.skippedWindows=(s.skippedWindows??0)+Math.max(0,(scanGap(s,edge)));
+  const scan=signal(a);
+  const tell=(k,msg)=>{if(k==='OF5')events.push({account:k,msg})};
+  for(const k of ids){
+    let p=s.positions[k];
+    const close=(at,x,reason)=>{
+      const charge=x*p.qty*fee,slippage=x*p.qty*slip;
+      const gain=(x-p.entry)*p.dir*p.qty-charge-slippage;
+      const net=gain-p.openFee-p.openSlip-(p.funding||0);
+      s.wallets[k]+=gain;
+      s.history.push({time:iso(at),observed:iso(now),strat:k,version:3,dir:p.dir===1?'LONG':'SHORT',modeLev:'模拟逐仓5x',entry:p.entry,exit:x,qty:p.qty,totalFee:p.openFee+charge,slippage:p.openSlip+slippage,reason,funding:p.funding||0,riskUsd:p.riskUsd,netR:net/p.riskUsd,pnlUsd:net,entryTime:p.entryTime,id:p.id});
+      s.cooldown[k]=at+120*M;
+      tell(k,'平'+(p.dir>0?'多':'空')+' '+reason+' · '+iso(at)+' · $'+x.toFixed(2)+' · 净额 $'+net.toFixed(2)+' · 余额 $'+s.wallets[k].toFixed(2));
+      delete s.positions[k];p=null;
+    };
+    const check=(b,at,trail)=>{
+      const d=p.dir,adverse=d>0?b.l:b.h;
+      if(d*(adverse-p.stop)<=0){
+        const x=d*(b.o-p.stop)<=0?b.o:p.stop;
+        return close(at,x,d*(p.stop-p.entry)>0?'TRAIL':'SL');
+      }
+      if(at-Date.parse(p.entryTime)>=(k==='HT1'?14:10)*DAY)return close(at,b.c,'MAX_HOLD');
+      p.best=d>0?Math.max(p.best,b.h):Math.min(p.best,b.l);
+      if(trail){
+        const next=p.best-d*(k==='HT1'?2.5:2.2)*p.slD;
+        if(d*(next-p.stop)>0)p.stop=next;
+        if(d*(b.c-p.stop)<=0)close(at,b.c,'TRAIL');
+      }
+    };
+    const fund=(at,mark)=>{
+      if(k==='OF5'&&p&&at%(8*60*M)===0)settle(s,p,at,mark);
+    };
+    for(const b of minutes){
+      if(!p)break;
+      if(b.t<Date.parse(p.entryTime)){
+        if(b.t+M>Date.parse(p.entryTime)){
+          assert(b.partial?.[p.id],'开仓分钟缺数据');
+          check(b.partial[p.id],b.t+M,(b.t+M)%F===0);
+        }
+        continue;
+      }
+      fund(b.t,b.o);
+      check(b,b.t+M,(b.t+M)%F===0);
+    }
+    fund(end,price);
+    if(p)check({o:price,h:price,l:price,c:price},now,false);
+    const dir=scan.signals[k];
+    if(p||!dir||!s.config.auto||!s.config.enabled[k]||s.wallets[k]<=0||edge<s.cooldown[k]||s.lastScan?.barT===scan.barT)continue;
+    const w=s.wallets[k],D=scan.price*scan.volSlPct,qty=Math.min(w*risk[k]/D,4.95*w/price);
+    const stop=price-dir*D,liqPrice=price*(1-dir*.196);
+    if(dir*(stop-liqPrice)<=0)continue;
+    const notional=qty*price,openFee=notional*fee,openSlip=notional*slip;
+    s.wallets[k]-=openFee+openSlip;
+    s.positions[k]={id:k+'-'+edge,dir,entry:price,entryTime:iso(now),signalTime:iso(edge),delaySec:(now-edge)/1000,qty,stop,slD:D,best:price,marginMode:'ISOLATED',lev:5,margin:notional/5,notional,liqPrice,openFee,openSlip,riskUsd:qty*D};
+    tell(k,'开'+(dir>0?'多':'空')+' · '+iso(now)+' · $'+price.toFixed(2)+' · 止损 $'+stop.toFixed(2)+' · '+qty.toFixed(5)+' BTC · 价差风险 $'+(qty*D).toFixed(2));
+  }
+  s.lastScan=scan;s.lastRunAt=iso(now);s.cursor=end;s.scanCount++;s.quote=price;
+  return events;
+}
+export async function entryMinute(ts,bar,entry,request=get){
+  const end=bar.t+M;
+  let query='startTime='+ts+'&endTime='+(end-1),next=null,hi=entry,lo=entry,close=entry,last=ts;
+  for(let page=0;page<100;page++){
+    const ticks=await request('aggTrades?symbol=BTCUSDT&'+query+'&limit=1000');
+    assert(Array.isArray(ticks)&&ticks.length<=1000,'开仓分钟数据异常');
+    let done=false;
+    for(const x of ticks){
+      assert(Number.isSafeInteger(x.a)&&(next===null||x.a===next)&&Number.isSafeInteger(x.T)&&x.T>=last&&positive(+x.p),'成交序列不完整');
+      if(x.T>=end){done=true;break}
+      next=x.a+1;last=x.T;close=+x.p;hi=Math.max(hi,close);lo=Math.min(lo,close);
+    }
+    if(done||ticks.length<1000){
+      assert((next!==null||bar.c===entry)&&close===bar.c,'开仓分钟收盘价不匹配');
+      return {o:entry,h:hi,l:lo,c:close};
+    }
+    query='fromId='+next;
+  }
+  throw Error('成交分页超限，保留原账本');
+}
+async function run(){
+  const raw=JSON.parse(fs.readFileSync('state.json','utf8'));
+  const mode=process.argv[2]||'check';
+  assert(['check','activate','scheduled'].includes(mode));
+  if(mode==='scheduled'&&raw.cloudActive!==true){console.log('等待手动 activate，未写入账本');return}
+  const s=migrate(raw,Date.now());
+  if(s.lastRunAt)assert(Date.parse(s.lastRunAt)<=Date.now(),'时钟倒退');
+  s.revision=(s.revision||0)+1;
+  if(fs.existsSync('.rates'))reconcile(s,JSON.parse(fs.readFileSync('.rates','utf8')));
+  const begin=Math.floor(Date.now()/F)*F;
+  let a;
+  if(s.cache?.length===289 && s.cache.at(-1).t<begin){
+    a=s.cache.concat(await bars(F,s.cache.at(-1).t+F,begin));
+  }else a=await bars(F,begin-28800*F,begin);
+  const end=Math.floor(Date.now()/M)*M, edge=Math.floor(end/F)*F;
+  if(edge>begin)a.push(...await bars(F,begin,edge));
+  const prev=s.cursor??end;
+  assert(prev<=end&&prev%M===0);
+  const held=Object.keys(s.positions).length;
+  const minutes=held?await bars(M,prev,end):[];
+  // Remove pre-entry trades in a partial minute. Use observed ticks only.
+  for(const p of Object.values(s.positions)){
+    const ts=Date.parse(p.entryTime),b=minutes.find(x=>x.t<ts&&ts<x.t+M);
+    if(!b)continue;
+    b.partial??={};
+    b.partial[p.id]=await entryMinute(ts,b,p.entry);
 
-  for (const k of ["OF1", "HT1"]) {
-    const dir = signals[k];
-    if (!cfg.auto || !cfg.enabled[k] || dir === 0 || st.positions[k]) continue;
-    const wBal = st.wallets[k], slD = price * volSlPct;
-    let qty = (wBal * cfg.riskPct) / slD, notional = qty * price;
-    const maxN = wBal * cfg.leverage * 0.98;
-    if (notional > maxN) { notional = maxN; qty = notional / price; }
-    const margin = notional / cfg.leverage, openFee = notional * cfg.feeSide;
-    st.wallets[k] -= openFee;
-    const stop = price - dir * slD;
-    const effLev = cfg.marginMode === "CROSS" ? Math.max(1, notional / Math.max(1, st.wallets[k])) : cfg.leverage;
-    const liqPrice = dir === 1 ? Math.max(0, price * (1 - 1 / effLev + MMR)) : price * (1 + 1 / effLev - MMR);
-    st.positions[k] = { strat: k, dir, marginMode: cfg.marginMode, lev: cfg.leverage, entry: price, slD, stop, best: price, qty, notional, margin, liqPrice, openFee, riskUsd: qty * slD, barsHeld: 0, lastEvalT: last.t, entryBarT: last.t, entryTime: new Date().toISOString() };
-    await sendWeChat(`【开单 ${k}】${dir===1?"做多":"做空"} ${cfg.leverage}x`, `开仓 $${price.toFixed(1)} · 止损 $${stop.toFixed(1)} · 强平 $${liqPrice.toFixed(1)} · ${qty.toFixed(4)} BTC`);
   }
 
-  st.lastScan = { barT: last.t, price, ema5, ema20, bull, ret4, tbr4, hh24, ll24, volSlPct, signals };
-  st.lastRunAt = new Date().toISOString();
-  st.scanCount = (st.scanCount || 0) + 1;
-  fs.writeFileSync(STATE_PATH, JSON.stringify(st, null, 2));
-  console.log(`Scan #${st.scanCount} | BTC $${price.toFixed(1)} | Trend=${bull?"BULL":"BEAR"} | TBR=${(tbr4*100).toFixed(1)}% | Open=${Object.keys(st.positions).join(",")||"none"} | OF1=$${st.wallets.OF1.toFixed(0)} HT1=$${st.wallets.HT1.toFixed(0)}`);
+  const ticker=await get('ticker/price?symbol=BTCUSDT');
+  const now=Date.now();
+  assert(Math.floor(now/M)*M===end,'扫描跨分钟，保留原账本等待下一次');
+  assert(a.slice(-289).every((b,i)=>b.t===edge-(289-i)*F&&positive(b.c)),'缓存K线不连续');
+  if(mode==='check'){
+    assert(positive(+ticker.price));
+    const sig=signal(a);
+    console.log('CHECK PASS | read only | balances',s.wallets,'| history',s.history.length,'| signals',sig.signals,'| price',ticker.price);
+    return;
+  }
+  s.cloudActive=true;
+  const notes=processScan(s,a,minutes,now,Number(ticker.price));
+  const first=a.length-289;
+  s.cache=a.slice(first);
+  for(const n of [1440,5760]){
+    s.cache[0]['e'+n]=a.slice(1,first+1).reduce((e,x)=>e+2*(x.c-e)/(n+1),a[0]['e'+n]??a[0].c);
+  }
+  migrate(s,now);
+  fs.writeFileSync('state.json.tmp',JSON.stringify(s,null,2)+'\n');
+  fs.renameSync('state.json.tmp','state.json');
+  fs.writeFileSync('.of5-events',JSON.stringify(notes),{mode:0o600});
+  console.log('Spot |',s.lastRunAt,'| 1m replay',minutes.length,'| accounts',s.wallets);
 }
-
-main().catch(e => { console.error(e); process.exit(1); });
+async function notify(){
+  const env=process.env,ch=env.WECHAT_CHANNEL||'serverchan';
+  for(const ev of JSON.parse(fs.readFileSync('.of5-events','utf8'))){
+    if(ev.account!=='OF5')continue;
+    const title='【BTCUSDT 模拟】OF1 5% · 现货信号 · 逐仓5倍',content=ev.msg+'（UTC，补检可延迟，资金费先估后校）';
+    let url,body;
+    if(ch==='serverchan'&&env.SERVERCHAN_SENDKEY){
+      url='https://sctapi.ftqq.com/'+encodeURIComponent(env.SERVERCHAN_SENDKEY)+'.send';body={title,desp:content};
+    }else if(ch==='pushplus'&&env.PUSHPLUS_TOKEN){
+      url='https://www.pushplus.plus/send';body={title,content,token:env.PUSHPLUS_TOKEN,template:'markdown'};
+    }else if(ch==='wecom'&&env.WECOM_WEBHOOK){
+      url=env.WECOM_WEBHOOK;body={msgtype:'markdown',markdown:{content:'**'+title+'**\n'+content}};
+    }else{console.warn('::warning::未配置微信，跳过OF5通知');continue}
+    try{
+      const r=await fetch(url,{method:'POST',signal:AbortSignal.timeout(12000),headers:{'Content-Type':ch==='serverchan'?'application/x-www-form-urlencoded':'application/json'},body:ch==='serverchan'?new URLSearchParams(body):JSON.stringify(body)});
+      const ack=await r.json();
+      assert(r.ok&&(ch==='wecom'?ack.errcode===0:ack.code===(ch==='pushplus'?200:0)));
+    }catch{throw Error('账本已保存，微信发送未确认。请查看账本，避免重复发送')}
+  }
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await(process.argv[2]==='notify'?notify():run());

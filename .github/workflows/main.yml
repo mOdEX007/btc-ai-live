@@ -1,29 +1,56 @@
 name: BTC AI 24x7 Monitor
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/main.yml']
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '2-59/5 * * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: 'check 只读验收 / activate 启动三账户'
+        required: true
+        default: check
+        options: [check, activate]
 permissions:
   contents: write
+concurrency:
+  group: btc-account-ledger
+  cancel-in-progress: false
 jobs:
   trade:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 12
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - name: Run OF1 + HT1 BTC Monitor
+          node-version: '22'
+      - run: rm -f .of5-events .rates && python3 funding.py
+      - name: Verify existing ledger before initial activation
+        if: github.event_name == 'push'
+        run: node bot_gha.mjs check
+      - name: Scan
         env:
-          WECHAT_CHANNEL: ${{ secrets.WECHAT_CHANNEL }}
-          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
-        run: node bot_gha.mjs
+          MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode || (github.event.head_commit.message == 'Deploy three independent BTC paper accounts with OF5 funding and notifications' && 'activate') || 'check' }}
+        run: node bot_gha.mjs "$MODE"
       - name: Save Cloud State
+        if: hashFiles('.of5-events') != ''
         run: |
           git config user.name "btc-ai-bot"
           git config user.email "bot@users.noreply.github.com"
           git add state.json
           git diff --staged --quiet || git commit -m "chore: update btc ai state [skip ci]"
           git push
+      - name: Notify OF5 only after push
+        if: hashFiles('.of5-events') != ''
+        env:
+          WECHAT_CHANNEL: ${{ secrets.WECHAT_CHANNEL }}
+          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+        run: node bot_gha.mjs notify
