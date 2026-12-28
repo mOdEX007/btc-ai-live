@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node verify.mjs state.json
       - run: python3 funding.py
       - run: node bot_gha.mjs check
       - run: git diff --exit-code -- state.json
