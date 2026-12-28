@@ -135,7 +135,8 @@ function render() {
     return `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b>${names[k]} · ${ht?'24h 突破':'4h 主动失衡'}</b><span class="tag ${!pos?'watch':pos.dir>0?'long':'short'}">${status}</span></div>
     ${row('5m EMA 1440 / 5760',Math.round(s.ema5)+' / '+Math.round(s.ema20))}
     ${ht?row('前 24h 最高 / 最低',Math.round(s.hh24)+' / '+Math.round(s.ll24))+row('5m 信号收盘价',money(s.price)):row('4h 主动买盘 · 56% / 44%',s.tbr4==null?'—':(100*s.tbr4).toFixed(2)+'%')+row('4h 涨跌幅 · ±1%',(100*s.ret4).toFixed(2)+'%')}
-    ${row(pos?'开仓止损预算':'下笔目标风险',money(pos?pos.riskUsd:Math.max(0,st.wallets[k])*r/100))}
+    ${row('固定止损预算 · 初始本金 '+r+'%',money((st.config?.riskBaseUsd??100000)*r/100))}
+    ${pos?row('开仓实际价差风险',money(pos.riskUsd)):''}
     <div class="muted" style="margin-top:10px">双向 · 5× 逐仓模拟 · ${ht?'2.5':'2.2'}× 跟踪 · ${r===5?'<b style="color:#f4c96c">微信开平仓</b>':'静默'}</div></div>`;
   }).join('');
   const f=st.funding,pend=f.filter(x=>x.estimated),sum=a=>a.reduce((v,x)=>v+x.cost,0);
@@ -154,7 +155,7 @@ function render() {
     <tbody>${ids.map(k=>fundingRow(names[k],f.filter(x=>owner(x)===k))).join('')}</tbody><tfoot>${fundingRow('合计',f)}</tfoot></table></div>
     <p>结算明细 · ${f.length} 笔，暂估 ${pend.length} 笔</p>
     <div style="overflow:auto">${records?'<table><tr><th>北京时间</th><th>账户</th><th>方向</th><th>持仓价值</th><th>参考价</th><th>费率</th><th>收支</th><th>依据</th></tr>'+records+'</table>':'暂无资金费结算记录'}</div>
-    <div class="muted">现货价格模拟合约 · 三账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，历史月包可用后校正。交易费用另扣，实际亏损可能超过预算。</div>`;
+    <div class="muted">现货价格模拟合约 · 三账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，历史月包可用后校正。保证金不足会缩仓。交易费用另扣，实际亏损可能超过固定预算。</div>`;
   if(fd._html!==feeHtml){fd.innerHTML=feeHtml;fd._html=feeHtml}
   const keys = Object.keys(st.positions || {});
   document.getElementById('posBox').innerHTML = keys.length ? keys.map(k => {
