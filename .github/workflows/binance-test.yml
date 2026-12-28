@@ -18,7 +18,7 @@ jobs:
           import time
 
           url = (
-              "https://fapi.binance.com/fapi/v1/klines"
+              "https://data-api.binance.vision/api/v3/klines"
               "?symbol=BTCUSDT&interval=5m&limit=51"
           )
 
@@ -41,7 +41,7 @@ jobs:
               price = float(bars[-1][4])
               old = float(bars[0][4])
 
-              print("BTCUSDT Futures SUCCESS")
+              print("BTCUSDT Spot SUCCESS")
               print("BTC Price:", price)
               print("4H TBR:", round(buy/volume*100, 2), "%")
               print("4H Return:", round((price/old-1)*100, 2), "%")
