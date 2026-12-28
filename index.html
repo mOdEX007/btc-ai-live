@@ -39,7 +39,20 @@
 #stratGrid .box:last-child,#kpiGrid .box:last-child{border-color:#776336;background:linear-gradient(120deg,#1c2028,#101827)}
 .cond{gap:6px;flex-wrap:wrap}.tag{line-height:1.5}.muted{color:#93a4bc;font-size:12px}
 #fund{font-size:13px;line-height:1.85}summary{cursor:pointer;color:#f4c96c}
-#fund tfoot td{font-weight:bold;color:#f4c96c}#fund details{margin-top:8px}#fund{min-width:0}</style>
+#fees tfoot td{font-weight:bold;color:#f4c96c}#fund details{margin-top:8px}#fund{min-width:0}.ledgerHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#fund{padding:8px 14px;line-height:1.5}
+#latestFee{flex:1 1 300px;color:#cbd5e1;font-size:12px}
+.ledgerHead button{color:#93c5fd;border:none;background:transparent;cursor:pointer;font-size:13px;padding:6px 0}
+.ledgerHead button:hover{text-decoration:underline}
+dialog{width:min(96vw,1360px);padding:16px;background:#111827;color:#e2e8f0;border:1px solid #334155;border-radius:14px}
+dialog::backdrop{background:#020617bf}
+dialog .ledgerHead{margin-bottom:12px}
+.scrollTable{overflow:auto;max-height:65vh}
+.scrollTable th{position:sticky;top:0;background:#111827}
+#trades table,#allTrades table{font-size:12.5px}
+#trades td,#allTrades td{padding-block:10px}
+@media(max-width:700px){#latestFee{order:3;flex-basis:100%}#latestFee:empty{display:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -66,17 +79,19 @@
     <div id="posBox" style="font-size:12.5px;color:#94a3b8;">正在读取持仓...</div>
   </div>
 
-  <div class="box" id="fund">等待资金费记录</div><div class="box" style="overflow-x:auto;">
-    <strong style="font-size:13.5px;color:#fff;display:block;margin-bottom:8px;">历史成交明细 · 旧记录保留，金额单位 USDT</strong>
-    <table class="mono">
+  <section class="box ledgerHead" id="fund"><strong>三账户资金费</strong><span id="latestFee"></span><button onclick="document.getElementById('fees').showModal()">查看明细 ›</button></section>
+  <section class="box" id="trades">
+    <div class="ledgerHead"><strong>历史成交明细 <span class="muted" id="tradeCount"></span></strong><button onclick="document.getElementById('allTrades').showModal()">查看全部 ›</button></div>
+    <div style="overflow:auto"><table class="mono">
       <thead>
         <tr><th>时间</th><th>策略</th><th>方向</th><th>模式/杠杆</th><th>开仓价</th><th>平仓价</th><th>数量BTC</th><th>手续费</th><th>滑点</th><th>资金费净支出</th><th>离场</th><th>净R</th><th>净盈亏($)</th></tr>
       </thead>
       <tbody id="histBody"><tr><td colspan="13" style="text-align:center;color:#64748b;">暂无成交记录</td></tr></tbody>
-    </table>
-  </div>
+    </table></div>
+  </section>
 </div>
-
+<dialog id="fees" aria-label="资金费明细"><div class="ledgerHead"><strong>资金费明细 · USDT</strong><button onclick="this.closest('dialog').close()">关闭 ×</button></div><div class="scrollTable" id="feeBody"></div></dialog>
+<dialog id="allTrades" aria-label="全部历史成交"><div class="ledgerHead"><strong id="historyTitle">全部历史成交</strong><button onclick="this.closest('dialog').close()">关闭 ×</button></div><div class="scrollTable"><table class="mono"><thead id="fullHead"></thead><tbody id="fullBody"></tbody></table></div></dialog>
 <script>
 let CLOUD=null,liveAt=0,readError=false;
 const names={OF1:'OF1 · 1%',HT1:'HT1 · 1%',OF5:'OF1 · 5%'};
@@ -124,19 +139,23 @@ function render() {
     <div class="muted" style="margin-top:10px">双向 · 5× 逐仓模拟 · ${ht?'2.5':'2.2'}× 跟踪 · ${r===5?'<b style="color:#f4c96c">微信开平仓</b>':'静默'}</div></div>`;
   }).join('');
   const f=st.funding,pend=f.filter(x=>x.estimated),sum=a=>a.reduce((v,x)=>v+x.cost,0);
-  const fd=document.getElementById('fund'),opened=fd.querySelector('details')?.open;
+  const fd=document.getElementById('feeBody');
   const owner=x=>x.account??x.id.split('-')[0];
   const fundingRow=(label,list)=>{
     const paid=sum(list.filter(x=>x.cost>0)),received=Math.abs(sum(list.filter(x=>x.cost<0)));
     return `<tr><td>${label}</td><td>${money(paid)}</td><td>${money(received)}</td><td>${money(sum(list))}</td><td>${list.filter(x=>x.estimated).length} 笔</td></tr>`;
   };
-  const records=f.slice().sort((a,b)=>b.ts-a.ts).map(x=>`<tr><td>${fmtTime(x.ts)}</td><td>${names[owner(x)]}</td><td>${x.dir>0?'多':'空'}</td><td>${money(x.qty*x.mark)}</td><td>${money(x.mark)}</td><td>${(x.rate*100).toFixed(6)}%</td><td>${x.cost<0?'收取':'支付'} ${money(Math.abs(x.cost))}</td><td>${x.estimated?'暂估':'历史费率校正'}</td></tr>`).join('');
-  fd.innerHTML=`<strong>三账户资金费</strong> <span class="muted">· USDT · 净支出为负表示净收入</span>
+  const ordered=f.slice().sort((a,b)=>b.ts-a.ts),lastFee=ordered[0];
+  document.getElementById('latestFee').textContent=lastFee?
+    '最新 · '+fmtTime(lastFee.ts)+' · '+names[owner(lastFee)]+' · '+(lastFee.cost<0?'收取 ':'支付 ')+money(Math.abs(lastFee.cost))+(lastFee.estimated?'（暂估）':''):'暂无结算';
+  const records=ordered.map(x=>`<tr><td>${fmtTime(x.ts)}</td><td>${names[owner(x)]}</td><td>${x.dir>0?'多':'空'}</td><td>${money(x.qty*x.mark)}</td><td>${money(x.mark)}</td><td>${(x.rate*100).toFixed(6)}%</td><td>${x.cost<0?'收取':'支付'} ${money(Math.abs(x.cost))}</td><td>${x.estimated?'暂估':'历史费率校正'}</td></tr>`).join('');
+  const feeHtml=` <span class="muted">· USDT · 净支出为负表示净收入</span>
     <div style="overflow:auto"><table><thead><tr><th>账户</th><th>累计支付</th><th>累计收取</th><th>净支出</th><th>待校正</th></tr></thead>
     <tbody>${ids.map(k=>fundingRow(names[k],f.filter(x=>owner(x)===k))).join('')}</tbody><tfoot>${fundingRow('合计',f)}</tfoot></table></div>
-    <details ${opened?'open':''}><summary>结算明细 · ${f.length} 笔，暂估 ${pend.length} 笔</summary>
-    <div style="overflow:auto;max-height:250px">${records?'<table><tr><th>北京时间</th><th>账户</th><th>方向</th><th>持仓价值</th><th>参考价</th><th>费率</th><th>收支</th><th>依据</th></tr>'+records+'</table>':'暂无资金费结算记录'}</div></details>
+    <p>结算明细 · ${f.length} 笔，暂估 ${pend.length} 笔</p>
+    <div style="overflow:auto">${records?'<table><tr><th>北京时间</th><th>账户</th><th>方向</th><th>持仓价值</th><th>参考价</th><th>费率</th><th>收支</th><th>依据</th></tr>'+records+'</table>':'暂无资金费结算记录'}</div>
     <div class="muted">现货价格模拟合约 · 三账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，历史月包可用后校正。交易费用另扣，实际亏损可能超过预算。</div>`;
+  if(fd._html!==feeHtml){fd.innerHTML=feeHtml;fd._html=feeHtml}
   const keys = Object.keys(st.positions || {});
   document.getElementById('posBox').innerHTML = keys.length ? keys.map(k => {
     const pos = st.positions[k];
@@ -157,8 +176,11 @@ function render() {
     </div>`;
   }).join('') : '<div style="padding:14px;text-align:center;border:1px dashed #334155;border-radius:10px;background:#0f172a;">当前空仓 · 采用已收盘 5 分钟 K 线，按 1 分钟行情补检止损。</div>';
 
-  const hist = st.history || [];
-  document.getElementById('histBody').innerHTML = hist.length ? hist.slice().reverse().map(h => `
+  const hist=(st.history||[]).slice().sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
+  document.getElementById('tradeCount').textContent=hist.length>5?'· 最新 5 笔 / 共 '+hist.length+' 笔':'· 共 '+hist.length+' 笔';
+  document.getElementById('historyTitle').textContent='全部历史成交 · '+hist.length+' 笔 · USDT';
+  document.getElementById('fullHead').innerHTML=document.querySelector('#trades thead').innerHTML;
+  const rows=hist.map(h => `
     <tr>
       <td>${fmtTime(h.time)}</td><td><b>${names[h.strat]} ${h.version===3?"":"· 旧"}</b></td>
       <td style="color:${h.dir === 'LONG' ? '#34d399' : '#fb7185'}">${h.dir}</td>
@@ -166,7 +188,10 @@ function render() {
       <td>${Number(h.qty).toFixed(4)}</td><td>$${Number(h.totalFee || 0).toFixed(2)}</td><td>${h.version?money(h.slippage):'—'}</td><td>${h.version===3?money(h.funding??0)+(pend.some(x=>x.id===h.id)?' 暂估':''):'—'}</td><td>${h.reason}</td>
       <td style="color:${h.netR >= 0 ? '#34d399' : '#fb7185'}">${h.netR >= 0 ? '+' : ''}${Number(h.netR).toFixed(2)}R</td>
       <td style="color:${h.pnlUsd >= 0 ? '#34d399' : '#fb7185'}">${h.pnlUsd >= 0 ? '+' : ''}$${Number(h.pnlUsd).toFixed(2)}</td>
-    </tr>`).join('') : '<tr><td colspan="13" style="text-align:center;color:#64748b;">暂无成交记录</td></tr>';
+    </tr>`);
+  const empty='<tr><td colspan="13" style="text-align:center;color:#64748b;">暂无成交记录</td></tr>';
+  document.getElementById('histBody').innerHTML=rows.slice(0,5).join('')||empty;
+  document.getElementById('fullBody').innerHTML=rows.join('')||empty;
 }
 
 async function fetchState() {
