@@ -109,6 +109,9 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 @media(max-width:860px){#pattern{background-size:370px 370px}}
 #chartTop{flex-wrap:wrap;gap:5px}#subInfo{line-height:1.7}
 @media(max-width:600px){.tools{gap:6px}.tools button{font-size:11px;padding:7px 9px}#result{line-height:1.75}#chartTop b{display:block}.brand h1{font-size:17px}}
+#hero .numbers{flex-wrap:wrap;gap:6px 10px}
+#liveBadge.watch{color:#ffbc72;background:#ff9c2017;border-color:#ffad544f}
+#scanClock{font-size:12px;color:#d4dbea;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -118,7 +121,7 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <svg class="coin" viewBox="0 0 48 48"><defs><linearGradient id="gold" x2="0.6" y2="1"><stop stop-color="#ffdb8b"/><stop offset="1" stop-color="#ff851b"/></linearGradient></defs><circle cx="24" cy="24" r="23" fill="url(#gold)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#fff8"/><g transform="rotate(14 24 24)" stroke="#fff" fill="none"><path stroke-width="3.8" d="M14 14H25Q36 14 31 22L26 24Q36 25 32 32Q31 34 25 34H14M19 14V34M19 24H27"/><path d="M21 8V14M26 8V14M21 34V40M26 34V40" stroke-width="2.5"/></g></svg>
 <div><small>BTCUSDT　/　SNOWFALL</small><h1>云端交易室 · 三账户模拟</h1></div></div>
 <div class="tools"><button id="snow"><svg viewBox="0 0 24 24"><path d="M12 1V23M2 6L22 18M2 18L22 6M8 3L12 7L16 3M8 21L12 17L16 21M3 10L7 9L6 5M18 19L17 15L21 14M3 14L7 15L6 19M18 5L17 9L21 10"/></svg><span>飘雪 · 轻</span></button><button id="color">◐　极夜紫</button><button id="wall">✧　涂鸦</button><button onclick="refreshAll()">↻ 刷新状态</button><button onclick="exportJson()">导出备份</button></div></header>
-<section id="hero" class="box"><div><div class="numbers"><b style="font-size:14px">三账户总资产</b><span class="badge" id="liveBadge">正在同步</span></div><div class="big" id="net"></div><div class="minor" id="result"></div></div>
+<section id="hero" class="box"><div><div class="numbers"><b style="font-size:14px">三账户总资产</b><span class="badge" id="liveBadge">正在同步</span><span id="scanClock" role="timer"></span></div><div class="big" id="net"></div><div class="minor" id="result"></div></div>
 <div><div id="chartTop"><span><span id="priceLabel">BTC 现货</span>　<b id="spot"></b></span><span>24h 收盘　<span id="change"></span></span></div><svg id="chart" viewBox="0 0 530 70" preserveAspectRatio="none"></svg></div></section>
 <div class="grid2" id="stratGrid"></div>
   <div class="box">
@@ -160,6 +163,19 @@ function eqOf(st, k, p) {
   return st.wallets[k] + un;
 }
 
+function updateScanClock(){
+  const st=CLOUD, clock=document.getElementById('scanClock'), badge=document.getElementById('liveBadge');
+  if(!st?.lastScan||st.schema!==3){clock.textContent='';return}
+  const s=st.lastScan, now=Date.now(), run=Date.parse(st.lastRunAt);
+  const age=(now-Math.min(Date.parse(st.lastRunAt),s.barT+300000))/60000;
+  badge.className='tag '+(readError||age<0||age>20?'short':age>7?'watch':'long');
+  badge.textContent=readError?'读取失败 · 显示旧值':age<0?'检查设备时间':age>20?'云端运行超时':age>7?'策略扫描延迟':'策略已同步';
+  const t=Math.floor((now-run)/1000);
+  const pad=n=>String(n).padStart(2,'0');
+  clock.textContent=t>=0?'距上次扫描 '+(t>=3600?Math.floor(t/3600)+'时':'')+pad(Math.floor(t/60)%60)+'分'+pad(t%60)+'秒':'';
+  badge.title='按最近云端执行与信号收盘中较早的时间判断，超过 7 分钟提示延迟，超过 20 分钟提示超时';
+}
+setInterval(updateScanClock,1000);
 function render() {
 
   const st=CLOUD,badge=document.getElementById('liveBadge');
@@ -170,9 +186,7 @@ function render() {
     return;
   }
   const s=st.lastScan,live=Date.now()-liveAt<20000,p=live?LIVE_PRICE:st.quote;
-  const age=(Date.now()-Math.min(Date.parse(st.lastRunAt),s.barT+300000))/60000;
-  badge.className='tag '+(readError||age<0||age>20?'short':age>7?'watch':'long');
-  badge.textContent=readError?'读取失败 · 显示旧值':age<0?'检查设备时间':age>20?'云端超时':age>7?'行情延迟':'已同步';
+  updateScanClock();
   document.getElementById('subInfo').textContent='扫描 '+st.scanCount+' 次 · 最近执行 '+fmtTime(st.lastRunAt)+' · 信号收盘 '+fmtTime(s.barT+300000)+' 北京时间 · 累计跳过 '+(st.skippedWindows||0)+' 个入场窗口';
   const ids=Object.keys(names);
   const total=ids.reduce((v,k)=>v+eqOf(st,k,p),0);
