@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const M=60000,F=5*M,DAY=1440*M,root='https://data-api.binance.vision/api/v3/';
-const ids=['OF1','HT1','OF5'],iso=t=>new Date(t).toISOString();
-const risk={OF1:.01,HT1:.01,OF5:.05}, fee=.0005, slip=.0001;
+const ids=['OF1','HT1','OF5','OFC'],iso=t=>new Date(t).toISOString();
+const risk={OF1:.01,HT1:.01,OF5:.05,OFC:.05}, fee=.0005, slip=.0001;
 const positive=x=>Number.isFinite(x)&&x>0;
 export function migrate(s,now){
   assert(s.config?.enabled && typeof s.config.auto==='boolean' && Array.isArray(s.history) &&
@@ -23,14 +23,21 @@ export function migrate(s,now){
     Object.assign(s.config,{riskByAccount:risk,riskPct:.01,leverage:5,marginMode:'ISOLATED',feeSide:fee,slipSide:slip,source:'BTCUSDT SPOT',notifyOnly:'OF5'});
     s.lastScan=null;s.lastRunAt=null;
   }
+  if(!Object.hasOwn(s,'comparisonC')){
+    assert(!('OFC' in s.wallets)&&!('OFC' in s.config.enabled)&&!('OFC' in s.cooldown)&&!s.positions.OFC&&
+      !s.history.some(h=>h.strat==='OFC')&&!s.funding.some(x=>x.account==='OFC'||x.id?.startsWith('OFC-')),'拒绝重复注资 C');
+    s.comparisonC={at:iso(now),added:100000};
+    s.wallets.OFC=100000;s.config.enabled.OFC=true;s.cooldown.OFC=0;
+  }
+  assert(s.comparisonC?.added===100000&&Number.isFinite(Date.parse(s.comparisonC.at)));
   delete s.config.riskBaseUsd;
   Object.assign(s.config,{riskBasis:'current_equity',riskByAccount:risk});
   assert(Array.isArray(s.funding)&&s.migration?.added===100000&&s.history.length>=s.migration.priorCount);
   for(const k of ids)assert(Number.isFinite(s.wallets[k])&&Number.isFinite(s.cooldown[k])&&typeof s.config.enabled[k]==='boolean');
   for(const [k,p] of Object.entries(s.positions))assert(ids.includes(k)&&[1,-1].includes(p.dir)&&[p.entry,p.qty,p.slD,p.stop,p.best,p.openFee,p.riskUsd,p.margin,p.liqPrice].every(positive)&&Number.isFinite(Date.parse(p.entryTime))&&s.cursor&&Number.isFinite(p.openSlip)&&p.id);
   // Reconcile all settled P&L and open charges, never reset or repair a mismatch.
-  assert(Object.keys(s.wallets).length===3 && Number.isInteger(s.migration.priorCount));
-  const expected={OF1:100000,HT1:100000,OF5:100000}, seen=new Set(), funds=new Map(),times=new Set();
+  assert(Object.keys(s.wallets).length===ids.length && Number.isInteger(s.migration.priorCount));
+  const expected={OF1:100000,HT1:100000,OF5:100000,OFC:100000}, seen=new Set(), funds=new Map(),times=new Set();
   for(const x of s.funding){
     accountOf(x);
     const key=x.id+'@'+x.ts;
@@ -95,7 +102,7 @@ export function signal(a){
   const volSlPct=Math.max(.008,Math.sqrt(lr.reduce((s,x)=>s+(x-avg)**2,0)));
   const of=bull&&25*buy>14*volume&&100*price>101*base?1:bear&&25*buy<11*volume&&100*price<99*base?-1:0;
   const ht=bull&&last.c>hh24?1:bear&&last.c<ll24?-1:0;
-  return {barT:last.t,price:last.c,ema5,ema20,bull,ret4,tbr4,hh24,ll24,volSlPct,signals:{OF1:of,HT1:ht,OF5:of}};
+  return {barT:last.t,price:last.c,ema5,ema20,bull,ret4,tbr4,hh24,ll24,volSlPct,signals:{OF1:of,HT1:ht,OF5:of,OFC:of}};
 }
 // Costs are signed: positive = debit, negative = credit. Do not reopen or resize past trades.
 function accountOf(x){
@@ -155,7 +162,13 @@ export function processScan(s,a,minutes,now,price){
       if(at-Date.parse(p.entryTime)>=(k==='HT1'?14:10)*DAY)return close(at,b.c,'MAX_HOLD');
       p.best=d>0?Math.max(p.best,b.h):Math.min(p.best,b.l);
       if(trail){
-        const next=p.best-d*(k==='HT1'?2.5:2.2)*p.slD;
+        let next=p.best-d*(k==='HT1'?2.5:2.2)*p.slD;
+        // C checks the running extreme only after the old stop survived the minute.
+        if(k==='OFC' && d*(p.best-(p.entry+d*2*p.slD))>=0){
+          const floor=p.entry+d*p.slD;
+          if(d*(floor-next)>0)next=floor;
+          p.lockAt??=iso(at);
+        }
         if(d*(next-p.stop)>0)p.stop=next;
         if(d*(b.c-p.stop)<=0)close(at,b.c,'TRAIL');
       }
@@ -298,3 +311,4 @@ export async function catchUp(s,a,begin,clock=Date.now,read=bars,request=get){
   }
   throw Error('连续跨分钟未能同步，保留原账本');
 }
+

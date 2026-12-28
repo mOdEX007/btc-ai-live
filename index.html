@@ -121,6 +121,12 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 #equityPlot{display:block;width:100%;height:66px;margin:4px 0}
 @media(max-width:1180px){#hero{grid-template-columns:1fr 1fr;gap:14px}#equityPanel{border:0;padding:0}#hero>div:last-child{grid-column:1/-1;display:flex;gap:20px;align-items:center}#chartTop{flex-shrink:0;gap:14px;margin:0}#chart{height:40px;min-width:0}}
 @media(max-width:860px){#hero{grid-template-columns:minmax(0,1fr)}#hero>div:last-child{display:block}#chartTop{margin-bottom:6px}#equityPanel{border-block:1px solid var(--line);padding:12px 0}}
+#compare{line-height:1.6;padding:8px 14px;background:var(--plate);border-radius:12px;color:#dddff4}
+#stratGrid.four .box:nth-child(3){--accent:#ffd083;border-color:#ffc56952}
+#stratGrid.four .box:last-child{--accent:#65e3c7;border-color:#65e3c752}
+#stratGrid .box>div:first-child{flex-wrap:wrap;gap:4px}
+@media(min-width:1250px){#stratGrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}#stratGrid.four .box{padding:15px}}
+@media(min-width:700px) and (max-width:1249px){#stratGrid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -135,7 +141,7 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <svg id="equityPlot" role="img" viewBox="0 0 400 68" preserveAspectRatio="none"></svg>
 <div id="equityFoot"><span>初始 $300,000</span><span id="equityEnd"></span></div></div>
 <div><div id="chartTop"><span><span id="priceLabel">BTC 现货</span>　<b id="spot"></b></span><span>24h 收盘　<span id="change"></span></span></div><svg id="chart" viewBox="0 0 530 70" preserveAspectRatio="none"></svg></div></section>
-<div class="grid2" id="stratGrid"></div>
+<div class="grid2" id="stratGrid"></div><div id="compare" class="minor"></div>
   <div class="box">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
       <strong style="font-size:13.5px;color:#fff;">模拟持仓 · 币安现货信号</strong>
@@ -159,7 +165,7 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <dialog id="allTrades" aria-label="全部历史成交"><div class="ledgerHead"><strong id="historyTitle">全部历史成交</strong><button onclick="this.closest('dialog').close()">关闭 ×</button></div><div class="scrollTable"><table class="mono"><thead id="fullHead"></thead><tbody id="fullBody"></tbody></table></div></dialog>
 <script>
 let CLOUD=null,liveAt=0,readError=false;
-const names={OF1:'OF1 · 1%',HT1:'HT1 · 1%',OF5:'OF1 · 5%'};
+const names={OF1:'OF1 · 1%',HT1:'HT1 · 1%',OF5:'OF1-A · 5%',OFC:'OF1-C · 5%'};
 const money=x=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 let LIVE_PRICE = null;
 let TICK_TIME = '--';
@@ -189,7 +195,7 @@ function updateScanClock(){
 }
 setInterval(updateScanClock,1000);
 function drawEquity(st,total){
-  const initial=300000, points=[initial], rows=(st.history||[]).slice().sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+  const initial=Number.isFinite(st.wallets.OFC)?400000:300000, points=[initial], rows=(st.history||[]).slice().sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
   for(const row of rows) points.push(points.at(-1)+Number(row.pnlUsd));
   points.push(total);
   const plot=document.getElementById('equityPlot'),info=document.getElementById('equityInfo'),end=document.getElementById('equityEnd');
@@ -202,7 +208,7 @@ function drawEquity(st,total){
   info.textContent='按平仓顺序 · '+rows.length+' 笔';
   end.style.color=color;
   end.textContent='当前 '+money(total);
-  plot.setAttribute('aria-label','三账户初始 '+money(initial)+'，当前 '+money(total)+'，当前值包含持仓浮盈亏');
+  plot.setAttribute('aria-label','初始 '+money(initial)+'，当前 '+money(total)+'，当前值包含持仓浮盈亏');
   plot.innerHTML='<defs>'+[green,red].map((c,i)=>`<clipPath id="side${i}"><rect y="${i?base:0}" width="400" height="${i?68-base:base}"/></clipPath>`).join('')+'</defs>'+
     [green,red].map((c,i)=>`<g clip-path="url(#side${i})"><path d="${line} V${base} H6 Z" fill="${c}" opacity=".15"/><path d="${line}" fill="none" stroke="${high===low?neutral:c}" stroke-width="2.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>`).join('')+
     `<path d="M1 ${base}H399" stroke="#c4c4df" opacity=".58" stroke-dasharray="4 5"/><circle cx="6" cy="${base}" r="3" fill="${neutral}"/><circle cx="394" cy="${last}" r="6" fill="${color}" opacity=".22"/><circle cx="394" cy="${last}" r="3.6" fill="${color}"/>`;
@@ -211,7 +217,7 @@ function render() {
 
   const st=CLOUD,badge=document.getElementById('liveBadge');
   if(!st||st.schema!==3||!st.lastScan){
-    badge.textContent=readError?'读取失败':'等待三账户首次同步';
+    badge.textContent=readError?'读取失败':'等待首次同步';
     badge.className='tag short';
     document.getElementById('subInfo').textContent='请检查 GitHub Actions 最新运行结果 · 不会重置旧账户';
     return;
@@ -219,12 +225,25 @@ function render() {
   const s=st.lastScan,live=Date.now()-liveAt<20000,p=live?LIVE_PRICE:st.quote;
   updateScanClock();
   document.getElementById('subInfo').textContent='扫描 '+st.scanCount+' 次 · 最近执行 '+fmtTime(st.lastRunAt)+' · 信号收盘 '+fmtTime(s.barT+300000)+' 北京时间 · 累计跳过 '+(st.skippedWindows||0)+' 个入场窗口';
-  const ids=Object.keys(names);
+  const four=Number.isFinite(st.wallets.OFC);
+  const ids=Object.keys(names).filter(k=>four||k!=='OFC');
+  const capital=ids.length*100000, label=four?'四账户':'三账户';
+  document.querySelector('h1').textContent='云端交易室 · '+label;
+  document.title='BTCUSDT 云端交易室 · '+label;
+  document.querySelector('#hero .numbers b').textContent=label+'总资产';
+  document.querySelector('#fund strong').textContent=label+'资金费';
+  document.querySelector('#equityFoot span').textContent='初始 '+money(capital).slice(0,-3);
+  document.getElementById('stratGrid').classList.toggle('four',four);
+  const compare=document.getElementById('compare');
+  if(four){
+    const diff=eqOf(st,'OFC',p)-eqOf(st,'OF5',p);
+    compare.textContent='OF1 5% 对照　C 相比 A '+(diff<0?'−':'+')+money(Math.abs(diff))+'　·　C 触及 2R 后，5 分钟收盘时将止损至少移至 +1R，继续跟踪。费用和跳空可能使实际收益更低。';
+  }else compare.textContent='OF1-C 等待首次云端扫描，暂未计入资产';
   const total=ids.reduce((v,k)=>v+eqOf(st,k,p),0);
   document.getElementById('net').textContent=money(total);
   drawEquity(st,total);
-  const pnl=total-300000, sign=pnl<0?'−':'+';
-  document.getElementById('result').innerHTML=`初始 $300,000　<span style="color:${pnl<0?'#ff8299':'#55eac2'}">累计盈亏 ${sign}${money(Math.abs(pnl))} (${sign}${Math.abs(pnl/3000).toFixed(2)}%)</span>`;
+  const pnl=total-capital, sign=pnl<0?'−':'+';
+  document.getElementById('result').innerHTML=`初始 ${money(capital).slice(0,-3)}　<span style="color:${pnl<0?'#ff8299':'#55eac2'}">累计盈亏 ${sign}${money(Math.abs(pnl))} (${sign}${Math.abs(pnl*100/capital).toFixed(2)}%)</span>`;
   document.getElementById('priceLabel').textContent=live?'BTC 现货 · '+TICK_TIME:'BTC 现货 · 上次扫描';
   document.getElementById('spot').textContent=money(p);
   const values=st.cache?.slice(-289).map(x=>x.c)??[],lo=Math.min(...values),hi=Math.max(...values);
@@ -241,15 +260,16 @@ function render() {
   }
   const row=(label,v)=>`<div class="cond"><span class="muted">${label}</span><b class="mono">${v}</b></div>`;
   document.getElementById('stratGrid').innerHTML=ids.map(k=>{
-    const pos=st.positions[k],ht=k==='HT1',r=k==='OF5'?5:1;
+    const pos=st.positions[k],ht=k==='HT1',r=(k==='OF5'||k==='OFC')?5:1;
     const status=pos?(pos.dir>0?'持多 LONG':'持空 SHORT'):!st.config.auto||!st.config.enabled[k]?'停用':st.cooldown[k]>Date.now()?'冷却中':'空仓';
-    return `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b>${names[k]} · ${ht?'24h 突破':'4h 主动失衡'}</b><span class="tag ${!pos?'watch':pos.dir>0?'long':'short'}">${status}</span></div>
+    return `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><b>${names[k]} · ${ht?'24h 突破':k==='OFC'?'2R 锁盈':k==='OF5'?'原版跟踪':'4h 主动失衡'}</b><span class="tag ${!pos?'watch':pos.dir>0?'long':'short'}">${status}</span></div>
     <div class="amount" style="color:${eqOf(st,k,p)<100000?'#ff8299':'#55eac2'}">${money(eqOf(st,k,p))}</div>
     ${row('5m EMA 1440 / 5760',Math.round(s.ema5)+' / '+Math.round(s.ema20))}
     ${ht?row('前 24h 最高 / 最低',Math.round(s.hh24)+' / '+Math.round(s.ll24))+row('5m 信号收盘价',money(s.price)):row('4h 主动买盘 · 56% / 44%',s.tbr4==null?'—':(100*s.tbr4).toFixed(2)+'%')+row('4h 涨跌幅 · ±1%',(100*s.ret4).toFixed(2)+'%')}
     ${!pos?row('下笔目标风险 · 净值 '+r+'%',money(Math.max(0,st.wallets[k])*(r/100))):''}
+    ${pos&&k==='OFC'?row(pos.lockAt?'锁盈已触发 · 止损':'2R 触发价',money(pos.lockAt?pos.stop:pos.entry+pos.dir*2*pos.slD)):''}
     ${pos?row('开仓实际价差风险',money(pos.riskUsd)):''}
-    <div class="muted" style="margin-top:10px">双向 · 5× 逐仓模拟 · ${ht?'2.5':'2.2'}× 跟踪 · ${r===5?'<b style="color:#f4c96c">微信开平仓</b>':'静默'}</div></div>`;
+    <div class="muted" style="margin-top:10px">双向 · 5× 逐仓模拟 · ${ht?'2.5':'2.2'}× 跟踪 · ${k==='OF5'?'<b style="color:#f4c96c">微信开平仓</b>':'静默'}</div></div>`;
   }).join('');
   const f=st.funding,pend=f.filter(x=>x.estimated),sum=a=>a.reduce((v,x)=>v+x.cost,0);
   const fd=document.getElementById('feeBody');
@@ -267,7 +287,7 @@ function render() {
     <tbody>${ids.map(k=>fundingRow(names[k],f.filter(x=>owner(x)===k))).join('')}</tbody><tfoot>${fundingRow('合计',f)}</tfoot></table></div>
     <p>结算明细 · ${f.length} 笔，暂估 ${pend.length} 笔</p>
     <div style="overflow:auto">${records?'<table><tr><th>北京时间</th><th>账户</th><th>方向</th><th>持仓价值</th><th>参考价</th><th>费率</th><th>收支</th><th>依据</th></tr>'+records+'</table>':'暂无资金费结算记录'}</div>
-    <div class="muted">现货价格模拟合约 · 三账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，历史月包可用后校正。保证金不足会缩仓。交易费用另扣，实际亏损可能超过目标预算。</div>`;
+    <div class="muted">现货价格模拟合约 · 各账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，历史月包可用后校正。保证金不足会缩仓。交易费用另扣，实际亏损可能超过目标预算。</div>`;
   if(fd._html!==feeHtml){fd.innerHTML=feeHtml;fd._html=feeHtml}
   const keys = Object.keys(st.positions || {});
   document.getElementById('posBox').innerHTML = keys.length ? keys.map(k => {
