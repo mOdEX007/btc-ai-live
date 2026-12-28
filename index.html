@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BTCUSDT AI 云端自动交易室 · 三账户模拟</title>
+<title>BTCUSDT AI 云端自动交易室 · 三账户</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#0b1120;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px}
@@ -112,6 +112,15 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 #hero .numbers{flex-wrap:wrap;gap:6px 10px}
 #liveBadge.watch{color:#ffbc72;background:#ff9c2017;border-color:#ffad544f}
 #scanClock{font-size:12px;color:#d4dbea;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hero{grid-template-columns:1.1fr 1.15fr .84fr;gap:24px}
+#hero>div{min-width:0}
+#equityPanel{border-inline:1px solid var(--line);padding:0 22px}
+#equityHead,#equityFoot{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#equityHead b{font-size:14px}
+#equityFoot,#equityHead span{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+#equityPlot{display:block;width:100%;height:66px;margin:4px 0}
+@media(max-width:1180px){#hero{grid-template-columns:1fr 1fr;gap:14px}#equityPanel{border:0;padding:0}#hero>div:last-child{grid-column:1/-1;display:flex;gap:20px;align-items:center}#chartTop{flex-shrink:0;gap:14px;margin:0}#chart{height:40px;min-width:0}}
+@media(max-width:860px){#hero{grid-template-columns:minmax(0,1fr)}#hero>div:last-child{display:block}#chartTop{margin-bottom:6px}#equityPanel{border-block:1px solid var(--line);padding:12px 0}}
 </style>
 </head>
 <body>
@@ -119,9 +128,12 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <div class="wrap">
 <header class="hdr"><div class="brand">
 <svg class="coin" viewBox="0 0 48 48"><defs><linearGradient id="gold" x2="0.6" y2="1"><stop stop-color="#ffdb8b"/><stop offset="1" stop-color="#ff851b"/></linearGradient></defs><circle cx="24" cy="24" r="23" fill="url(#gold)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#fff8"/><g transform="rotate(14 24 24)" stroke="#fff" fill="none"><path stroke-width="3.8" d="M14 14H25Q36 14 31 22L26 24Q36 25 32 32Q31 34 25 34H14M19 14V34M19 24H27"/><path d="M21 8V14M26 8V14M21 34V40M26 34V40" stroke-width="2.5"/></g></svg>
-<div><small>BTCUSDT　/　SNOWFALL</small><h1>云端交易室 · 三账户模拟</h1></div></div>
+<div><small>BTCUSDT　/　SNOWFALL</small><h1>云端交易室 · 三账户</h1></div></div>
 <div class="tools"><button id="snow"><svg viewBox="0 0 24 24"><path d="M12 1V23M2 6L22 18M2 18L22 6M8 3L12 7L16 3M8 21L12 17L16 21M3 10L7 9L6 5M18 19L17 15L21 14M3 14L7 15L6 19M18 5L17 9L21 10"/></svg><span>飘雪 · 轻</span></button><button id="color">◐　极夜紫</button><button id="wall">✧　涂鸦</button><button onclick="refreshAll()">↻ 刷新状态</button><button onclick="exportJson()">导出备份</button></div></header>
 <section id="hero" class="box"><div><div class="numbers"><b style="font-size:14px">三账户总资产</b><span class="badge" id="liveBadge">正在同步</span><span id="scanClock" role="timer"></span></div><div class="big" id="net"></div><div class="minor" id="result"></div></div>
+<div id="equityPanel"><div id="equityHead"><b>资金曲线</b><span id="equityInfo"></span></div>
+<svg id="equityPlot" role="img" viewBox="0 0 400 68" preserveAspectRatio="none"></svg>
+<div id="equityFoot"><span>初始 $300,000</span><span id="equityEnd"></span></div></div>
 <div><div id="chartTop"><span><span id="priceLabel">BTC 现货</span>　<b id="spot"></b></span><span>24h 收盘　<span id="change"></span></span></div><svg id="chart" viewBox="0 0 530 70" preserveAspectRatio="none"></svg></div></section>
 <div class="grid2" id="stratGrid"></div>
   <div class="box">
@@ -176,6 +188,25 @@ function updateScanClock(){
   badge.title='按最近云端执行与信号收盘中较早的时间判断，超过 7 分钟提示延迟，超过 20 分钟提示超时';
 }
 setInterval(updateScanClock,1000);
+function drawEquity(st,total){
+  const initial=300000, points=[initial], rows=(st.history||[]).slice().sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+  for(const row of rows) points.push(points.at(-1)+Number(row.pnlUsd));
+  points.push(total);
+  const plot=document.getElementById('equityPlot'),info=document.getElementById('equityInfo'),end=document.getElementById('equityEnd');
+  if(!points.every(Number.isFinite)){plot.replaceChildren();info.textContent='记录不完整';end.textContent='';return}
+  const high=Math.max(...points), low=Math.min(...points);
+  const y=v=>high===low?34:9+50*(high-v)/(high-low);
+  const base=y(initial),last=y(total),green='#55eac2',red='#ff8299',neutral='#c0cce4';
+  const color=total===initial?neutral:total>initial?green:red;
+  const line=points.map((v,i)=>(i?'L':'M')+(6+i*388/(points.length-1))+','+y(v)).join(' ');
+  info.textContent='按平仓顺序 · '+rows.length+' 笔';
+  end.style.color=color;
+  end.textContent='当前 '+money(total);
+  plot.setAttribute('aria-label','三账户初始 '+money(initial)+'，当前 '+money(total)+'，当前值包含持仓浮盈亏');
+  plot.innerHTML='<defs>'+[green,red].map((c,i)=>`<clipPath id="side${i}"><rect y="${i?base:0}" width="400" height="${i?68-base:base}"/></clipPath>`).join('')+'</defs>'+
+    [green,red].map((c,i)=>`<g clip-path="url(#side${i})"><path d="${line} V${base} H6 Z" fill="${c}" opacity=".15"/><path d="${line}" fill="none" stroke="${high===low?neutral:c}" stroke-width="2.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>`).join('')+
+    `<path d="M1 ${base}H399" stroke="#c4c4df" opacity=".58" stroke-dasharray="4 5"/><circle cx="6" cy="${base}" r="3" fill="${neutral}"/><circle cx="394" cy="${last}" r="6" fill="${color}" opacity=".22"/><circle cx="394" cy="${last}" r="3.6" fill="${color}"/>`;
+}
 function render() {
 
   const st=CLOUD,badge=document.getElementById('liveBadge');
@@ -191,6 +222,7 @@ function render() {
   const ids=Object.keys(names);
   const total=ids.reduce((v,k)=>v+eqOf(st,k,p),0);
   document.getElementById('net').textContent=money(total);
+  drawEquity(st,total);
   const pnl=total-300000, sign=pnl<0?'−':'+';
   document.getElementById('result').innerHTML=`初始 $300,000　<span style="color:${pnl<0?'#ff8299':'#55eac2'}">累计盈亏 ${sign}${money(Math.abs(pnl))} (${sign}${Math.abs(pnl/3000).toFixed(2)}%)</span>`;
   document.getElementById('priceLabel').textContent=live?'BTC 现货 · '+TICK_TIME:'BTC 现货 · 上次扫描';
