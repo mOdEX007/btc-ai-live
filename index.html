@@ -39,7 +39,7 @@
 #stratGrid .box:last-child,#kpiGrid .box:last-child{border-color:#776336;background:linear-gradient(120deg,#1c2028,#101827)}
 .cond{gap:6px;flex-wrap:wrap}.tag{line-height:1.5}.muted{color:#93a4bc;font-size:12px}
 #fund{font-size:13px;line-height:1.85}summary{cursor:pointer;color:#f4c96c}
-</style>
+#fund tfoot td{font-weight:bold;color:#f4c96c}#fund details{margin-top:8px}#fund{min-width:0}</style>
 </head>
 <body>
 <div class="wrap">
@@ -70,7 +70,7 @@
     <strong style="font-size:13.5px;color:#fff;display:block;margin-bottom:8px;">历史成交明细 · 旧记录保留，金额单位 USDT</strong>
     <table class="mono">
       <thead>
-        <tr><th>时间</th><th>策略</th><th>方向</th><th>模式/杠杆</th><th>开仓价</th><th>平仓价</th><th>数量BTC</th><th>手续费</th><th>滑点</th><th>资金费支出</th><th>离场</th><th>净R</th><th>净盈亏($)</th></tr>
+        <tr><th>时间</th><th>策略</th><th>方向</th><th>模式/杠杆</th><th>开仓价</th><th>平仓价</th><th>数量BTC</th><th>手续费</th><th>滑点</th><th>资金费净支出</th><th>离场</th><th>净R</th><th>净盈亏($)</th></tr>
       </thead>
       <tbody id="histBody"><tr><td colspan="13" style="text-align:center;color:#64748b;">暂无成交记录</td></tr></tbody>
     </table>
@@ -125,7 +125,18 @@ function render() {
   }).join('');
   const f=st.funding,pend=f.filter(x=>x.estimated),sum=a=>a.reduce((v,x)=>v+x.cost,0);
   const fd=document.getElementById('fund'),opened=fd.querySelector('details')?.open;
-  fd.innerHTML=`<details ${opened?'open':''}><summary>OF1 5% 资金费净支出 ${money(sum(f))}　·　暂估 ${pend.length} 笔 / ${money(sum(pend))}</summary><div style="overflow:auto;max-height:250px"><table><tr><th>北京时间</th><th>方向</th><th>参考价</th><th>费率</th><th>支出（负值为收入）</th><th>依据</th></tr>${f.slice().reverse().map(x=>`<tr><td>${fmtTime(x.ts)}</td><td>${x.dir>0?'多':'空'}</td><td>${money(x.mark)}</td><td>${(x.rate*100).toFixed(6)}%</td><td>${money(x.cost)}</td><td>${x.estimated?'暂估':'历史费率校正'}</td></tr>`).join('')}</table></div></details><div class="muted">现货价格模拟合约 · 仅第三账户按 8 小时 +0.01% 暂估，月包可用后校正 · 交易费用另扣，实际亏损可能超过预算。</div>`;
+  const owner=x=>x.account??x.id.split('-')[0];
+  const fundingRow=(label,list)=>{
+    const paid=sum(list.filter(x=>x.cost>0)),received=Math.abs(sum(list.filter(x=>x.cost<0)));
+    return `<tr><td>${label}</td><td>${money(paid)}</td><td>${money(received)}</td><td>${money(sum(list))}</td><td>${list.filter(x=>x.estimated).length} 笔</td></tr>`;
+  };
+  const records=f.slice().sort((a,b)=>b.ts-a.ts).map(x=>`<tr><td>${fmtTime(x.ts)}</td><td>${names[owner(x)]}</td><td>${x.dir>0?'多':'空'}</td><td>${money(x.qty*x.mark)}</td><td>${money(x.mark)}</td><td>${(x.rate*100).toFixed(6)}%</td><td>${x.cost<0?'收取':'支付'} ${money(Math.abs(x.cost))}</td><td>${x.estimated?'暂估':'历史费率校正'}</td></tr>`).join('');
+  fd.innerHTML=`<strong>三账户资金费</strong> <span class="muted">· USDT · 净支出为负表示净收入</span>
+    <div style="overflow:auto"><table><thead><tr><th>账户</th><th>累计支付</th><th>累计收取</th><th>净支出</th><th>待校正</th></tr></thead>
+    <tbody>${ids.map(k=>fundingRow(names[k],f.filter(x=>owner(x)===k))).join('')}</tbody><tfoot>${fundingRow('合计',f)}</tfoot></table></div>
+    <details ${opened?'open':''}><summary>结算明细 · ${f.length} 笔，暂估 ${pend.length} 笔</summary>
+    <div style="overflow:auto;max-height:250px">${records?'<table><tr><th>北京时间</th><th>账户</th><th>方向</th><th>持仓价值</th><th>参考价</th><th>费率</th><th>收支</th><th>依据</th></tr>'+records+'</table>':'暂无资金费结算记录'}</div></details>
+    <div class="muted">现货价格模拟合约 · 三账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，历史月包可用后校正。交易费用另扣，实际亏损可能超过预算。</div>`;
   const keys = Object.keys(st.positions || {});
   document.getElementById('posBox').innerHTML = keys.length ? keys.map(k => {
     const pos = st.positions[k];
@@ -152,7 +163,7 @@ function render() {
       <td>${fmtTime(h.time)}</td><td><b>${names[h.strat]} ${h.version===3?"":"· 旧"}</b></td>
       <td style="color:${h.dir === 'LONG' ? '#34d399' : '#fb7185'}">${h.dir}</td>
       <td>${h.modeLev || ''}</td><td>$${Number(h.entry).toFixed(1)}</td><td>$${Number(h.exit).toFixed(1)}</td>
-      <td>${Number(h.qty).toFixed(4)}</td><td>$${Number(h.totalFee || 0).toFixed(2)}</td><td>${h.version?money(h.slippage):'—'}</td><td>${h.strat==='OF5'?money(h.funding)+(pend.some(x=>x.id===h.id)?' 暂估':''):'—'}</td><td>${h.reason}</td>
+      <td>${Number(h.qty).toFixed(4)}</td><td>$${Number(h.totalFee || 0).toFixed(2)}</td><td>${h.version?money(h.slippage):'—'}</td><td>${h.version===3?money(h.funding??0)+(pend.some(x=>x.id===h.id)?' 暂估':''):'—'}</td><td>${h.reason}</td>
       <td style="color:${h.netR >= 0 ? '#34d399' : '#fb7185'}">${h.netR >= 0 ? '+' : ''}${Number(h.netR).toFixed(2)}R</td>
       <td style="color:${h.pnlUsd >= 0 ? '#34d399' : '#fb7185'}">${h.pnlUsd >= 0 ? '+' : ''}$${Number(h.pnlUsd).toFixed(2)}</td>
     </tr>`).join('') : '<tr><td colspan="13" style="text-align:center;color:#64748b;">暂无成交记录</td></tr>';

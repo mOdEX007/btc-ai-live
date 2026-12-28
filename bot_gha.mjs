@@ -30,6 +30,7 @@ export function migrate(s,now){
   assert(Object.keys(s.wallets).length===3 && Number.isInteger(s.migration.priorCount));
   const expected={OF1:100000,HT1:100000,OF5:100000}, seen=new Set(), funds=new Map(),times=new Set();
   for(const x of s.funding){
+    accountOf(x);
     const key=x.id+'@'+x.ts;
     assert(!times.has(key)&&Number.isFinite(x.cost)&&Math.abs(x.cost-x.qty*x.dir*x.mark*x.rate)<1e-6);
     times.add(key);funds.set(x.id,(funds.get(x.id)||0)+x.cost);
@@ -92,11 +93,18 @@ export function signal(a){
   return {barT:last.t,price:last.c,ema5,ema20,bull,ret4,tbr4,hh24,ll24,volSlPct,signals:{OF1:of,HT1:ht,OF5:of}};
 }
 // Costs are signed: positive = debit, negative = credit. Do not reopen or resize past trades.
+function accountOf(x){
+  const k=x.id.split('-')[0];
+  assert(ids.includes(k)&&(!('account' in x)||x.account===k),'资金费账户不匹配');
+  return k;
+}
 export function settle(s,p,ts,mark,rate=.0001,estimated=true){
   if(ts<=Date.parse(p.entryTime)||s.funding.some(x=>x.ts===ts&&x.id===p.id))return;
   const cost=p.dir*p.qty*mark*rate;
-  s.funding.push({ts,month:iso(ts).slice(0,7),id:p.id,dir:p.dir,qty:p.qty,mark,rate,cost,estimated});
-  s.wallets.OF5-=cost;
+  const account=accountOf(p);
+  assert(s.positions[account]?.id===p.id);
+  s.funding.push({account,ts,month:iso(ts).slice(0,7),id:p.id,dir:p.dir,qty:p.qty,mark,rate,cost,estimated});
+  s.wallets[account]-=cost;
   p.funding=(p.funding||0)+cost;
 }
 export function reconcile(s,rates){
@@ -105,10 +113,11 @@ export function reconcile(s,rates){
     const [rate,mark]=rates[x.ts];
     assert(positive(mark)&&Math.abs(rate)<.1);
     const cost=x.dir*x.qty*mark*rate,delta=cost-x.cost;
-    const h=s.history.find(h=>h.strat==='OF5'&&h.id===x.id);
+    const account=accountOf(x);
+    const h=s.history.find(h=>h.strat===account&&h.id===x.id);
     if(h){h.funding+=delta;h.pnlUsd-=delta;h.netR=h.pnlUsd/h.riskUsd}
-    else{assert(s.positions.OF5?.id===x.id);s.positions.OF5.funding+=delta}
-    s.wallets.OF5-=delta;
+    else{assert(s.positions[account]?.id===x.id);s.positions[account].funding+=delta}
+    s.wallets[account]-=delta;
     Object.assign(x,{estimated:false,originalCost:x.cost,rate,mark,cost,delta});
   }
 }
@@ -147,7 +156,7 @@ export function processScan(s,a,minutes,now,price){
       }
     };
     const fund=(at,mark)=>{
-      if(k==='OF5'&&p&&at%(8*60*M)===0)settle(s,p,at,mark);
+      if(p&&at%(8*60*M)===0)settle(s,p,at,mark);
     };
     for(const b of minutes){
       if(!p)break;
