@@ -1,29 +1,20 @@
-name: BTC AI 24x7 Monitor
+name: BTC simulation preflight
 on:
-  schedule:
-    - cron: '*/15 * * * *'
-  workflow_dispatch:
+  push:
+    branches: [of1-v31-check]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  trade:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - name: Run OF1 + HT1 BTC Monitor
-        env:
-          WECHAT_CHANNEL: ${{ secrets.WECHAT_CHANNEL }}
-          SERVERCHAN_SENDKEY: ${{ secrets.SERVERCHAN_SENDKEY }}
-          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
-          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
-        run: node bot_gha.mjs
-      - name: Save Cloud State
-        run: |
-          git config user.name "btc-ai-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add state.json
-          git diff --staged --quiet || git commit -m "chore: update btc ai state [skip ci]"
-          git push
+          node-version: '22'
+      - run: python3 funding.py
+      - run: node bot_gha.mjs check
+      - run: git diff --exit-code -- state.json
