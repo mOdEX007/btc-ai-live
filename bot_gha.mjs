@@ -3,7 +3,6 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 const M=60000,F=5*M,DAY=1440*M,root='https://data-api.binance.vision/api/v3/';
 const ids=['OF1','HT1','OF5'],iso=t=>new Date(t).toISOString();
-const initialUsd=100000;
 const risk={OF1:.01,HT1:.01,OF5:.05}, fee=.0005, slip=.0001;
 const positive=x=>Number.isFinite(x)&&x>0;
 export function migrate(s,now){
@@ -24,7 +23,8 @@ export function migrate(s,now){
     Object.assign(s.config,{riskByAccount:risk,riskPct:.01,leverage:5,marginMode:'ISOLATED',feeSide:fee,slipSide:slip,source:'BTCUSDT SPOT',notifyOnly:'OF5'});
     s.lastScan=null;s.lastRunAt=null;
   }
-  Object.assign(s.config,{riskBasis:'initial_equity',riskBaseUsd:initialUsd,riskByAccount:risk});
+  delete s.config.riskBaseUsd;
+  Object.assign(s.config,{riskBasis:'current_equity',riskByAccount:risk});
   assert(Array.isArray(s.funding)&&s.migration?.added===100000&&s.history.length>=s.migration.priorCount);
   for(const k of ids)assert(Number.isFinite(s.wallets[k])&&Number.isFinite(s.cooldown[k])&&typeof s.config.enabled[k]==='boolean');
   for(const [k,p] of Object.entries(s.positions))assert(ids.includes(k)&&[1,-1].includes(p.dir)&&[p.entry,p.qty,p.slD,p.stop,p.best,p.openFee,p.riskUsd,p.margin,p.liqPrice].every(positive)&&Number.isFinite(Date.parse(p.entryTime))&&s.cursor&&Number.isFinite(p.openSlip)&&p.id);
@@ -176,7 +176,7 @@ export function processScan(s,a,minutes,now,price){
     if(p)check({o:price,h:price,l:price,c:price},now,false);
     const dir=scan.signals[k];
     if(p||!dir||!s.config.auto||!s.config.enabled[k]||s.wallets[k]<=0||edge<s.cooldown[k]||s.lastScan?.barT===scan.barT)continue;
-    const w=s.wallets[k],D=scan.price*scan.volSlPct,targetRiskUsd=initialUsd*risk[k],qty=Math.min(targetRiskUsd/D,4.95*w/price);
+    const w=s.wallets[k],D=scan.price*scan.volSlPct,targetRiskUsd=w*risk[k],qty=Math.min(targetRiskUsd/D,4.95*w/price);
     const stop=price-dir*D,liqPrice=price*(1-dir*.196);
     if(dir*(stop-liqPrice)<=0)continue;
     const notional=qty*price,openFee=notional*fee,openSlip=notional*slip;
