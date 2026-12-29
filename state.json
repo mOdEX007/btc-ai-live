@@ -25,6 +25,7 @@
     },
     "slipSide": 0.0001,
     "source": "BTCUSDT SPOT",
+    "decisionMinutes": 15,
     "notifyOnly": "OF5",
     "riskBasis": "current_equity"
   },
