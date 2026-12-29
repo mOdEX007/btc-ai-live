@@ -1,0 +1,118 @@
+name: OF1 public perpetual feed check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/of1-public-feed-check.yml']
+permissions: {}
+jobs:
+  public-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate OKX and Bitget public data
+        run: |
+          python3 -u - <<'PY'
+          import time,json,os,urllib.request as url,urllib.error,math,concurrent.futures as cf
+          from datetime import datetime,timezone
+          from statistics import median
+          from collections import Counter
+          
+          OK='https://www.okx.com/api/v5/'
+          BG='https://api.bitget.com/api/v2/mix/market/'
+          pair='?instId=BTC-USDT-SWAP'
+          sym='?symbol=BTCUSDT'
+          usdt=sym+'&productType=USDT-FUTURES'
+          feeds={
+           'OKX':{k:OK+'market/candles'+pair+'&bar='+k+'&limit=100' for k in ('1m','5m')},
+           'Bitget':{k:BG+'candles'+usdt+'&granularity='+k+'&limit=100' for k in ('1m','5m')}}
+          feeds['OKX'].update(flow=OK+'rubik/stat/taker-volume-contract'+pair+'&period=5m&unit=0&limit=100',fund=OK+'public/funding-rate-history'+pair+'&limit=3')
+          feeds['Bitget'].update(flow=BG+'taker-buy-sell'+sym+'&period=5m',fund=BG+'history-fund-rate'+usdt+'&pageSize=3')
+          def require(test,msg):
+              if not test: raise ValueError(msg)
+          def num(x):
+              n=float(x)
+              require(math.isfinite(n),'invalid number')
+              return n
+          def get(u):
+              with url.urlopen(url.Request(u,headers={'User-Agent':'OF1-public-data-check/1.0','Accept':'application/json'}),timeout=8) as r:
+                  body=json.load(r)
+              if str(body.get('code')) not in ('0','00000'):
+                  raise ValueError('API '+str(body.get('code'))[:12]+' '+str(body.get('msg',''))[:95])
+              require(isinstance(body['data'],list) and body['data'],'empty data')
+              return body['data']
+          def candles(data,ok,step,edge,n):
+              out={}
+              for a in data:
+                  t=int(a[0])
+                  if t>=edge: continue
+                  if ok and a[8]!='1':continue
+                  o,h,l,c=map(num,a[1:5])
+                  v=num(a[6 if ok else 5])
+                  require(t%step==0 and t not in out and 0<l<=min(o,c)<=max(o,c)<=h and v>=0,'invalid candle')
+                  out[t]=(v,c)
+              require(all(edge-i*step in out for i in range(1,n+1)),'missing closed bars, latest='+str(max(out,default=0)))
+              return out
+          def flow(rows,ok,bars,edge):
+              raw={}
+              for x in rows:
+                  t,s,b=x[:3] if ok else (x['ts'],x['sellVolume'],x['buyVolume'])
+                  t=int(t);b,s=num(b),num(s)
+                  require(t not in raw and min(b,s)>=0 and t%300000==0,'invalid flow')
+                  raw[t]=(b,s)
+              require(bars,'no 5m crosscheck')
+              ts=[edge-i*300000 for i in range(1,49)]
+              candidates=[]
+              for shift in [0,300000]:
+                  if all(t+shift in raw for t in ts):
+                      seq=[raw[t+shift] for t in ts]
+                      errors=[abs(sum(x)-bars[t][0])/max(bars[t][0],1e-9) for t,x in zip(ts,seq)]
+                      candidates.append((median(errors),max(errors),shift,seq))
+              require(candidates,'no 48 aligned flow bins, latest='+str(max(raw)))
+              med,worst,shift,seq=min(candidates)
+              require(worst<=.01,f'volume mismatch median={med:.3%} max={worst:.3%} offset={shift}')
+              total=sum(b+s for b,s in seq)
+              require(total>0,'zero flow')
+              return f'TBR={sum(b for b,s in seq)/total:.4%} offset={shift} maxErr={worst:.4%}'
+          def test(venue):
+              ok=venue=='OKX';counts=Counter();blocked=set()
+              for i in range(3):
+                  if i:time.sleep(12)
+                  now=int(time.time()*1000)
+                  bars=None
+                  for key,u in feeds[venue].items():
+                      if key in blocked:continue
+                      start=time.monotonic()
+                      try:
+                          data=get(u)
+                          if key=='fund':
+                              t,rate=max((int(x['fundingTime']),num(x.get('realizedRate') or x['fundingRate'])) for x in data)
+                              require(0<=now-t<=12*3600000 and abs(rate)<1,'funding timestamp/rate')
+                              msg=f'{rate:.6%} at {t}'
+                          elif key=='flow':
+                              msg=flow(data,ok,bars,now//300000*300000)
+                          else:
+                              step=int(key[0])*60000
+                              cs=candles(data,ok,step,now//step*step,48 if key=='5m' else 10)
+                              if key=='5m':bars=cs
+                              msg=f'last={max(cs)} price={cs[max(cs)][1]}'
+                          counts[key]+=1
+                          msg='PASS n='+str(len(data))+' '+msg
+                      except urllib.error.HTTPError as ex:
+                          msg='HTTP '+str(ex.code)
+                          if ex.code in (401,403,451,429):blocked.add(key)
+                      except Exception as ex: msg='FAIL '+str(ex)[:140]
+                      print('CHECK',venue,i+1,key,round(time.monotonic()-start,2),msg.replace('\n',' '),flush=True)
+                  if len(blocked)==4:break
+              return venue,[counts[k] for k in feeds[venue]]
+          with cf.ThreadPoolExecutor(2) as pool:
+              results=list(pool.map(test,feeds))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              print('### BTCUSDT perpetual · public feed checks (UTC)',datetime.now(timezone.utc).isoformat(),file=f)
+              print('|Venue|1m|5m|Taker 48×5m|Funding|\n|---|---|---|---|---|',file=f)
+              for v,nums in results:
+                  print('RESULT',v,nums)
+                  print('|'+v+'|'+'|'.join(str(n)+'/3' for n in nums)+'|',file=f)
+              print('Three short samples. Blocked calls are skipped. See CHECK lines for details. Volume check validates totals, not direction.',file=f)
+          if not any(min(nums)==3 for _,nums in results):raise SystemExit('No venue passed all checks in three samples')
+          PY
