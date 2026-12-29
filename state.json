@@ -63,8 +63,8 @@
       "OFC": 0
     }
   },
-  "lastRunAt": "2026-12-29T06:00:56.258Z",
-  "scanCount": 114,
+  "lastRunAt": "2026-12-29T06:05:53.753Z",
+  "scanCount": 115,
   "funding": [],
   "schema": 3,
   "migration": {
@@ -89,11 +89,11 @@
     "OF5": 0,
     "OFC": 0
   },
-  "revision": 95,
+  "revision": 96,
   "cloudActive": true,
   "skippedWindows": 20,
-  "cursor": 1798524000000,
-  "quote": 49056.31,
+  "cursor": 1798524300000,
+  "quote": 49042.61,
   "cache": [
     {
       "t": 1798437300000,
