@@ -300,7 +300,7 @@ async function run(){
   fs.writeFileSync('state.json.tmp',JSON.stringify(s,null,2)+'\n');
   fs.renameSync('state.json.tmp','state.json');
   fs.writeFileSync('.of5-events',JSON.stringify(notes),{mode:0o600});
-  console.log(s.config.source,iso(edge),s.lastDecision.status,s.lastRunAt,'| 1m replay',minutes.length,'| accounts',s.wallets);
+  console.log(s.config.source,iso(edge),s.lastDecision?.status??'heartbeat',s.lastRunAt,'| 1m replay',minutes.length,'| accounts',s.wallets);
 }
 async function notify(){
   const env=process.env,ch=env.WECHAT_CHANNEL||'serverchan';
