@@ -95,7 +95,15 @@ jobs:
                               msg=flow(data,ok,bars,now//300000*300000)
                           else:
                               step=int(key[0])*60000
-                              cs=candles(data,ok,step,now//step*step,48 if key=='5m' else 10)
+                              for retry in range(3):
+                                  try:
+                                      cs=candles(data,ok,step,now//step*step,48 if key=='5m' else 10)
+                                      break
+                                  except ValueError as err:
+                                      if retry==2 or 'missing closed bars' not in str(err):raise
+                                      print('RETRY',venue,key,str(err),flush=True)
+                                      time.sleep(4)
+                                      data=get(u)
                               if key=='5m':bars=cs
                               msg=f'last={max(cs)} price={cs[max(cs)][1]}'
                           counts[key]+=1
@@ -115,18 +123,19 @@ jobs:
                               rows=get(u+'&period='+str(step//60000)+'m')
                               agg={t:(sum(bars[t+j][0] for j in range(0,step,300000)),0) for t in range(edge-14400000,edge,step)}
                               msg=flow(rows,False,agg,edge,step)
+                              if version=='v2' and step==900000:counts['quarter']+=1
                           except Exception as e:
                               msg='FAIL '+str(e)[:140]
                           print('CHECK Bitget alt',i+1,version,step,msg,flush=True)
-              return venue,[counts[k] for k in feeds[venue]]
+              return venue,[counts[k] for k in feeds[venue]],counts['quarter']
           with cf.ThreadPoolExecutor(2) as pool:
               results=list(pool.map(test,feeds))
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
               print('### BTCUSDT perpetual · public feed checks (UTC)',datetime.now(timezone.utc).isoformat(),file=f)
-              print('|Venue|1m|5m|Taker 48×5m|Funding|\n|---|---|---|---|---|',file=f)
-              for v,nums in results:
-                  print('RESULT',v,nums)
-                  print('|'+v+'|'+'|'.join(str(n)+'/3' for n in nums)+'|',file=f)
+              print('|Venue|1m|5m|Taker 48×5m|Funding|Bitget 16×15m|\n|---|---|---|---|---|---|',file=f)
+              for v,nums,q in results:
+                  print('RESULT',v,nums,'quarter',q)
+                  print('|'+v+'|'+'|'.join(str(n)+'/3' for n in nums)+'|'+(str(q)+'/3' if v=='Bitget' else 'N/A')+'|',file=f)
               print('Three short samples. Blocked calls are skipped. See CHECK lines for details. Volume check validates totals, not direction.',file=f)
-          if not any(min(nums)==3 for _,nums in results):raise SystemExit('No venue passed all checks in three samples')
+          if not any(min(a,b,max(c,q),d)==3 for _,(a,b,c,d),q in results):raise SystemExit('No venue passed all checks in three samples')
           PY
