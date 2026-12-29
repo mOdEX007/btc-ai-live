@@ -1,4 +1,4 @@
-"""Reconcile all three accounts’ estimated costs from Binance public monthly archives. No private API."""
+"""Reconcile all four accounts’ estimated costs from Binance public monthly archives. No private API."""
 import datetime as dt, csv, io, json, zipfile, urllib.request, pathlib, math
 def rows(url):
     with urllib.request.urlopen(url,timeout=12) as r:
