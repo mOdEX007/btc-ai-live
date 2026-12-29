@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {configure,boundary,processScan,catchUp} from './bot_gha.mjs';
+import {configure,boundary,processScan,catchUp,entryMinute} from './bot_gha.mjs';
 const M=60000,F=5*M,Q=3*F;
 const fresh=()=>({config:{source:'BTCUSDT SPOT',auto:true,enabled:{OF1:true,HT1:true,OF5:true,OFC:true}},positions:{},history:[],funding:[],cooldown:{},wallets:{OF1:100000,HT1:98985.44,OF5:100000,OFC:100000},scanCount:0});
 const bars=(t,dir)=>Array.from({length:289},(_,i)=>{
@@ -18,10 +18,10 @@ for(const dir of [-1,1])for(const offset of [0,15,30,45]){
  configure(s,false,t);
  assert.equal(s.positions.HT1.targetRiskUsd,989.8544);
  const old=s.positions.OFC.stop,D=s.positions.OFC.slD;
- const minute=i=>({t:t+i*M,h:price+Math.max(0,dir*2.1*D),l:price+Math.min(0,dir*2.1*D),o:price+dir*2*D,c:price+dir*2*D});
+ const minute=i=>({t:t+i*M,h:price+dir*(dir>0?2.1:1.5)*D,l:price+dir*(dir>0?1.5:2.1)*D,o:price+dir*2*D,c:price+dir*2*D});
  for(const i of [5,10,15]){
    processScan(s,i===15?bars(t+Q,dir):a,Array.from({length:5},(_,j)=>minute(i-5+j)),t+i*M,price+dir*2*D);
-   if(i<15)assert.equal(s.positions.OFC.stop,old);
+   assert.equal(s.positions.OFC.stop,price+dir*D);
  }
  assert.equal(s.positions.OFC.stop,price+dir*D);
  const late=fresh();processScan(late,a,[],t+F,price);
@@ -33,3 +33,7 @@ for(const dir of [-1,1])for(const offset of [0,15,30,45]){
  assert.equal(z.config.source,'BTCUSDT PERPETUAL');
 }
 console.log('PASS 4 accounts × long/short × 4 quarter boundaries, C lock, no duplicates, late entry, feed isolation');
+const fbBar={t:Date.UTC(2026,11,29,5,0),o:50000,h:50200,l:49800,c:50100,v:10};
+const fb=await entryMinute(fbBar.t+15000,fbBar,50050,async()=>{throw Error('HTTP 429')});
+assert.deepEqual(fb,{o:50050,h:50200,l:49800,c:50100});
+console.log('PASS entryMinute fallback');
