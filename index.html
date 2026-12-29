@@ -139,7 +139,7 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <section id="hero" class="box"><div><div class="numbers"><b style="font-size:14px">四账户总资产</b><span class="badge" id="liveBadge">正在同步</span><span id="scanClock" role="timer"></span></div><div class="big" id="net"></div><div class="minor" id="result"></div></div>
 <div id="equityPanel"><div id="equityHead"><b>资金曲线</b><span id="equityInfo"></span></div>
 <svg id="equityPlot" role="img" viewBox="0 0 400 68" preserveAspectRatio="none"></svg>
-<div id="equityFoot"><span>初始 $300,000</span><span id="equityEnd"></span></div></div>
+<div id="equityFoot"><span>初始 $400,000</span><span id="equityEnd"></span></div></div>
 <div><div id="chartTop"><span><span id="priceLabel">BTC 现货</span>　<b id="spot"></b></span><span>24h 收盘　<span id="change"></span></span></div><svg id="chart" viewBox="0 0 530 70" preserveAspectRatio="none"></svg></div></section>
 <div class="grid2" id="stratGrid"></div><div id="compare" class="minor"></div>
   <div class="box">
@@ -240,7 +240,7 @@ function render() {
   const compare=document.getElementById('compare');
   if(four){
     const diff=eqOf(st,'OFC',p)-eqOf(st,'OF5',p);
-    compare.textContent='OF1 5% 对照　C 相比 A '+(diff<0?'−':'+')+money(Math.abs(diff))+'　·　C 触及 2R 后，下一次决策时将止损至少移至 +1R，继续跟踪。费用和跳空可能使实际收益更低。';
+    compare.textContent='OF1 5% 对照　C 相比 A '+(diff<0?'−':'+')+money(Math.abs(diff))+'　·　C 触及 2R 后，下一个 5 分钟收盘时将止损至少移至 +1R，继续跟踪。费用和跳空可能使实际收益更低。';
   }else compare.textContent='OF1-C 等待首次云端扫描，暂未计入资产';
   const total=ids.reduce((v,k)=>v+eqOf(st,k,p),0);
   document.getElementById('net').textContent=money(total);
