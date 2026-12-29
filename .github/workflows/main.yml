@@ -34,8 +34,11 @@ jobs:
       - name: Verify existing ledger before initial activation
         if: github.event_name == 'push'
         run: node bot_gha.mjs check
+      - name: Validate quarter-hour strategy rules
+        run: node quarter.test.mjs
       - name: Scan
         env:
+          BTC_MARKET: ${{ vars.BTC_MARKET || 'spot' }}
           MODE: ${{ inputs.mode || (github.event_name == 'push' && github.event.head_commit.message != 'Harden paper scan rollover and entry checks; support scheduled dispatch' && 'check') || 'scheduled' }}
         run: node bot_gha.mjs "$MODE"
       - name: Save Cloud State

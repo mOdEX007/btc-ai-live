@@ -144,8 +144,8 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <div class="grid2" id="stratGrid"></div><div id="compare" class="minor"></div>
   <div class="box">
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-      <strong style="font-size:13.5px;color:#fff;">模拟持仓 · 币安现货信号</strong>
-      <span class="tag watch">计划每 5 分钟扫描 · 非实时成交</span>
+      <strong id="feedTitle" style="font-size:13.5px;color:#fff;">模拟持仓 · 等待行情</strong>
+      <span class="tag watch"><span id="cadence">等待策略同步</span> · 非实时成交</span>
     </div>
     <div id="posBox" style="font-size:12.5px;color:#94a3b8;">正在读取持仓...</div>
   </div>
@@ -164,7 +164,7 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <dialog id="fees" aria-label="资金费明细"><div class="ledgerHead"><strong>资金费明细 · USDT</strong><button onclick="this.closest('dialog').close()">关闭 ×</button></div><div class="scrollTable" id="feeBody"></div></dialog>
 <dialog id="allTrades" aria-label="全部历史成交"><div class="ledgerHead"><strong id="historyTitle">全部历史成交</strong><button onclick="this.closest('dialog').close()">关闭 ×</button></div><div class="scrollTable"><table class="mono"><thead id="fullHead"></thead><tbody id="fullBody"></tbody></table></div></dialog>
 <script>
-let CLOUD=null,liveAt=0,readError=false;
+let CLOUD=null,liveSource=null,liveAt=0,readError=false;
 const names={OF1:'OF1 · 1%',HT1:'HT1 · 1%',OF5:'OF1-A · 5%',OFC:'OF1-C · 5%'};
 const money=x=>'$'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 let LIVE_PRICE = null;
@@ -185,13 +185,13 @@ function updateScanClock(){
   const st=CLOUD, clock=document.getElementById('scanClock'), badge=document.getElementById('liveBadge');
   if(!st?.lastScan||st.schema!==3){clock.textContent='';return}
   const s=st.lastScan, now=Date.now(), run=Date.parse(st.lastRunAt);
-  const age=(now-Math.min(Date.parse(st.lastRunAt),s.barT+300000))/60000;
+  const age=Math.max((now-run)/60000,(now-s.barT-300000)/60000-(st.config?.decisionMinutes===15?10:0));
   badge.className='tag '+(readError||age<0||age>20?'short':age>7?'watch':'long');
   badge.textContent=readError?'读取失败 · 显示旧值':age<0?'检查设备时间':age>20?'云端运行超时':age>7?'策略扫描延迟':'策略已同步';
   const t=Math.floor((now-run)/1000);
   const pad=n=>String(n).padStart(2,'0');
   clock.textContent=t>=0?'距上次扫描 '+(t>=3600?Math.floor(t/3600)+'时':'')+pad(Math.floor(t/60)%60)+'分'+pad(t%60)+'秒':'';
-  badge.title='按最近云端执行与信号收盘中较早的时间判断，超过 7 分钟提示延迟，超过 20 分钟提示超时';
+  badge.title='云端心跳超过 7 分钟或整刻信号超过 17 分钟提示延迟，心跳超过 20 分钟或整刻信号超过 30 分钟提示超时';
 }
 setInterval(updateScanClock,1000);
 function drawEquity(st,total){
@@ -222,9 +222,12 @@ function render() {
     document.getElementById('subInfo').textContent='请检查 GitHub Actions 最新运行结果 · 不会重置旧账户';
     return;
   }
-  const s=st.lastScan,live=Date.now()-liveAt<20000,p=live?LIVE_PRICE:st.quote;
+  const perp=st.config.source==='BTCUSDT PERPETUAL',market=perp?'永续':'现货',quarter=st.config.decisionMinutes===15;
+  document.getElementById('feedTitle').textContent='模拟持仓 · 币安'+market+'信号';
+  document.getElementById('cadence').textContent=quarter?'整刻决策 00 / 15 / 30 / 45 · 每 5 分钟补检':'每 5 分钟扫描';
+  const s=st.lastScan,live=liveSource===st.config.source&&Date.now()-liveAt<20000,p=live?LIVE_PRICE:st.quote;
   updateScanClock();
-  document.getElementById('subInfo').textContent='扫描 '+st.scanCount+' 次 · 最近执行 '+fmtTime(st.lastRunAt)+' · 信号收盘 '+fmtTime(s.barT+300000)+' 北京时间 · 累计跳过 '+(st.skippedWindows||0)+' 个入场窗口';
+  document.getElementById('subInfo').textContent='扫描 '+st.scanCount+' 次 · 最近执行 '+fmtTime(st.lastRunAt)+' · 信号收盘 '+fmtTime(s.barT+300000)+' 北京时间 · 累计跳过 '+(st.skippedWindows||0)+' 个入场窗口'+(st.lastDecision?.status==='missed'?' · 本轮迟到，未开新仓':'');
   const four=Number.isFinite(st.wallets.OFC);
   const ids=Object.keys(names).filter(k=>four||k!=='OFC');
   const capital=ids.length*100000, label=four?'四账户':'三账户';
@@ -237,14 +240,14 @@ function render() {
   const compare=document.getElementById('compare');
   if(four){
     const diff=eqOf(st,'OFC',p)-eqOf(st,'OF5',p);
-    compare.textContent='OF1 5% 对照　C 相比 A '+(diff<0?'−':'+')+money(Math.abs(diff))+'　·　C 触及 2R 后，5 分钟收盘时将止损至少移至 +1R，继续跟踪。费用和跳空可能使实际收益更低。';
+    compare.textContent='OF1 5% 对照　C 相比 A '+(diff<0?'−':'+')+money(Math.abs(diff))+'　·　C 触及 2R 后，下一次决策时将止损至少移至 +1R，继续跟踪。费用和跳空可能使实际收益更低。';
   }else compare.textContent='OF1-C 等待首次云端扫描，暂未计入资产';
   const total=ids.reduce((v,k)=>v+eqOf(st,k,p),0);
   document.getElementById('net').textContent=money(total);
   drawEquity(st,total);
   const pnl=total-capital, sign=pnl<0?'−':'+';
   document.getElementById('result').innerHTML=`初始 ${money(capital).slice(0,-3)}　<span style="color:${pnl<0?'#ff8299':'#55eac2'}">累计盈亏 ${sign}${money(Math.abs(pnl))} (${sign}${Math.abs(pnl*100/capital).toFixed(2)}%)</span>`;
-  document.getElementById('priceLabel').textContent=live?'BTC 现货 · '+TICK_TIME:'BTC 现货 · 上次扫描';
+  document.getElementById('priceLabel').textContent='BTC '+market+' · '+(live?TICK_TIME:'上次扫描');
   document.getElementById('spot').textContent=money(p);
   const values=st.cache?.slice(-289).map(x=>x.c)??[],lo=Math.min(...values),hi=Math.max(...values);
   if(values.length===289&&values.every(v=>Number.isFinite(v)&&v>0)){
@@ -287,7 +290,7 @@ function render() {
     <tbody>${ids.map(k=>fundingRow(names[k],f.filter(x=>owner(x)===k))).join('')}</tbody><tfoot>${fundingRow('合计',f)}</tfoot></table></div>
     <p>结算明细 · ${f.length} 笔，暂估 ${pend.length} 笔</p>
     <div style="overflow:auto">${records?'<table><tr><th>北京时间</th><th>账户</th><th>方向</th><th>持仓价值</th><th>参考价</th><th>费率</th><th>收支</th><th>依据</th></tr>'+records+'</table>':'暂无资金费结算记录'}</div>
-    <div class="muted">现货价格模拟合约 · 各账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，历史月包可用后校正。保证金不足会缩仓。交易费用另扣，实际亏损可能超过目标预算。</div>`;
+    <div class="muted">币安${market}价格模拟合约 · 各账户独立核算，持仓跨结算点时每 8 小时按 +0.01% 暂估，取得历史费率后校正。保证金不足会缩仓。交易费用另扣，实际亏损可能超过目标预算。</div>`;
   if(fd._html!==feeHtml){fd.innerHTML=feeHtml;fd._html=feeHtml}
   const keys = Object.keys(st.positions || {});
   document.getElementById('posBox').innerHTML = keys.length ? keys.map(k => {
@@ -347,12 +350,14 @@ async function fetchState() {
 
 async function fetchTicker() {
   try {
-    const r = await fetch('https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT', { cache: 'no-store' });
+    if(!CLOUD?.config?.source)return;
+    const src=CLOUD.config.source;
+    const r = await fetch(src==='BTCUSDT PERPETUAL'?'https://fapi.binance.com/fapi/v2/ticker/price?symbol=BTCUSDT':'https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT', { cache: 'no-store' });
     if (r.ok) {
       const j = await r.json();
       const p = parseFloat(j && j.price);
       if (p > 1000) {
-        liveAt=Date.now();LIVE_PRICE = p;
+        liveSource=src;liveAt=Date.now();LIVE_PRICE = p;
         TICK_TIME = new Date().toLocaleTimeString('zh-CN', { timeZone:'Asia/Shanghai',hour12: false });
         render();
       }

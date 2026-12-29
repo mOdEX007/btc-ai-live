@@ -1,7 +1,10 @@
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-const M=60000,F=5*M,DAY=1440*M,root='https://data-api.binance.vision/api/v3/';
+const M=60000,F=5*M,Q=15*M,DAY=1440*M;
+const PERP='BTCUSDT PERPETUAL',SPOT='BTCUSDT SPOT';
+let futures=false;
+const spotRoot='https://data-api.binance.vision/api/v3/';
 const ids=['OF1','HT1','OF5','OFC'],iso=t=>new Date(t).toISOString();
 const risk={OF1:.01,HT1:.01,OF5:.05,OFC:.05}, fee=.0005, slip=.0001;
 const positive=x=>Number.isFinite(x)&&x>0;
@@ -67,8 +70,9 @@ export function migrate(s,now){
   return s;
 }
 async function get(route){
+  const root=futures?'https://fapi.binance.com/fapi/'+(route.startsWith('ticker/')?'v2/':'v1/'):spotRoot;
   const r=await fetch(root+route,{signal:AbortSignal.timeout(15000)});
-  if(!r.ok)throw Error('Spot HTTP '+r.status);
+  if(!r.ok)throw Error((futures?'USD-M':'Spot')+' HTTP '+r.status);
   return r.json();
 }
 async function bars(step,start,end){
@@ -76,7 +80,7 @@ async function bars(step,start,end){
   while(start<end){
     const n=Math.min(1000,(end-start)/step);
     const a=await get('klines?symbol=BTCUSDT&interval='+step/M+'m&startTime='+start+'&endTime='+(end-1)+'&limit='+n);
-    assert(a.length===n,'现货K线缺口，暂停');
+    assert(a.length===n,'行情K线缺口，暂停');
     for(const x of a){
       assert([0,1,2,3,4,5,6,9].every(i=>x[i]!=null&&x[i]!==''&&Number.isFinite(+x[i])));
       const b={t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],tb:+x[9]};
@@ -91,7 +95,7 @@ export function signal(a){
   assert(prev.length===288);
   const ema=n=>a.slice(1).reduce((e,x)=>e+2*(x.c-e)/(n+1),a[0]['e'+n]??a[0].c);
   const ema5=ema(1440),ema20=ema(5760),bull=ema5>ema20,bear=ema5<ema20;
-  // BTCUSDT spot: compare integer price cents and BTC units at strict thresholds.
+  // BTCUSDT: compare integer price cents and BTC units at strict thresholds.
   const units=k=>recent.reduce((v,x)=>v+Math.round(x[k]*1e8),0);
   const volume=units('v'),buy=units('tb'),price=Math.round(last.c*100),base=Math.round(a.at(-49).c*100);
   assert(Number.isSafeInteger(volume*25)&&buy>=0&&buy<=volume&&base>0);
@@ -133,13 +137,28 @@ export function reconcile(s,rates){
     Object.assign(x,{estimated:false,originalCost:x.cost,rate,mark,cost,delta});
   }
 }
-const scanGap=(s,edge)=>s.lastScan?(edge-s.lastScan.barT)/F-2:0;
+export const boundary=t=>Math.floor(t/Q)*Q;
+export function configure(s,requested,now){
+  assert([PERP,SPOT].includes(s.config.source),'未知行情源');
+  futures=s.config.source===PERP||requested;
+  if(futures&&s.config.source!==PERP){
+    assert(!Object.keys(s.positions).length,'等待旧持仓平仓后再切换');
+    s.feedChange={at:iso(now),previous:s.config.source,previousBar:s.lastScan?.barT};
+    s.config.source=PERP;
+    delete s.cache;s.lastScan=null;s.cursor=null;
+  }
+  s.config.decisionMinutes=15;
+}
+const scanGap=(s,edge)=>s.lastScan?(edge-boundary(s.lastScan.barT+F))/Q-1:0;
 export function processScan(s,a,minutes,now,price){
-  const end=Math.floor(now/M)*M,edge=Math.floor(end/F)*F,events=[];
+  const end=Math.floor(now/M)*M,edge=boundary(end),events=[];
   assert(positive(price)&&a.at(-1).t===edge-F&&(!s.cursor||end>=s.cursor));
   if(Object.keys(s.positions).length)assert(minutes.length===(end-s.cursor)/M&&minutes.every((b,i)=>b.t===s.cursor+i*M),'分钟序列不完整');
   s.skippedWindows=(s.skippedWindows??0)+Math.max(0,(scanGap(s,edge)));
   const scan=signal(a);
+  const fresh=!s.lastScan||scan.barT>s.lastScan.barT;
+  const late=now-edge>=F;
+  if(fresh&&late)s.skippedWindows++;
   const tell=(k,msg)=>{if(k==='OF5')events.push({account:k,msg})};
   for(const k of ids){
     let p=s.positions[k];
@@ -181,17 +200,17 @@ export function processScan(s,a,minutes,now,price){
       if(b.t<Date.parse(p.entryTime)){
         if(b.t+M>Date.parse(p.entryTime)){
           assert(b.partial?.[p.id],'开仓分钟缺数据');
-          check(b.partial[p.id],b.t+M,(b.t+M)%F===0);
+          check(b.partial[p.id],b.t+M,(b.t+M)%Q===0);
         }
         continue;
       }
       fund(b.t,b.o);
-      check(b,b.t+M,(b.t+M)%F===0);
+      check(b,b.t+M,(b.t+M)%Q===0);
     }
     fund(end,price);
     if(p)check({o:price,h:price,l:price,c:price},now,false);
     const dir=scan.signals[k];
-    if(p||!dir||!s.config.auto||!s.config.enabled[k]||s.wallets[k]<=0||edge<s.cooldown[k]||s.lastScan?.barT===scan.barT)continue;
+    if(!fresh||late||p||!dir||!s.config.auto||!s.config.enabled[k]||s.wallets[k]<=0||edge<s.cooldown[k])continue;
     const w=s.wallets[k],D=scan.price*scan.volSlPct,targetRiskUsd=w*risk[k],qty=Math.min(targetRiskUsd/D,4.95*w/price);
     const stop=price-dir*D,liqPrice=price*(1-dir*.196);
     if(dir*(stop-liqPrice)<=0)continue;
@@ -200,6 +219,7 @@ export function processScan(s,a,minutes,now,price){
     s.positions[k]={id:k+'-'+edge,dir,entry:price,entryTime:iso(now),signalTime:iso(edge),delaySec:(now-edge)/1000,qty,stop,slD:D,best:price,marginMode:'ISOLATED',lev:5,margin:notional/5,notional,liqPrice,openFee,openSlip,targetRiskUsd,riskUsd:qty*D};
     tell(k,'开'+(dir>0?'多':'空')+' · '+iso(now)+' · $'+price.toFixed(2)+' · 止损 $'+stop.toFixed(2)+' · '+qty.toFixed(5)+' BTC · 价差风险 $'+(qty*D).toFixed(2));
   }
+  if(fresh)s.lastDecision={edge,observed:now,status:late?'missed':'checked'};
   s.lastScan=scan;s.lastRunAt=iso(now);s.cursor=end;s.scanCount++;s.quote=price;
   return events;
 }
@@ -233,24 +253,44 @@ async function run(){
   assert(['check','activate','scheduled'].includes(mode));
   if(mode==='scheduled'&&raw.cloudActive!==true){console.log('等待手动 activate，未写入账本');return}
   const s=migrate(raw,Date.now());
+  const requested=process.env.BTC_MARKET==='perpetual'||process.argv[3]==='perpetual';
+  configure(s,requested,Date.now());
   if(s.lastRunAt)assert(Date.parse(s.lastRunAt)<=Date.now(),'时钟倒退');
   s.revision=(s.revision||0)+1;
   if(fs.existsSync('.rates'))reconcile(s,JSON.parse(fs.readFileSync('.rates','utf8')));
-  const begin=Math.floor(Date.now()/F)*F;
+  const rates={};
+  if(futures){
+    const records=await get('fundingRate?symbol=BTCUSDT&limit=100');
+    assert(Array.isArray(records)&&records.length>0);
+    for(const row of records){
+      const at=Math.round(row.fundingTime/M)*M;
+      if(row.symbol==='BTCUSDT'&&positive(+row.markPrice)&&row.fundingRate!=null&&Math.abs(+row.fundingRate)<.1)
+        rates[at]=[+row.fundingRate,+row.markPrice];
+    }
+    reconcile(s,rates);
+  }
+  const begin=boundary(Date.now());
   let a;
   if(s.cache?.length===289 && s.cache.at(-1).t<begin){
     a=s.cache.concat(await bars(F,s.cache.at(-1).t+F,begin));
-  }else a=await bars(F,begin-28800*F,begin);
+  }
+  else if(s.cache?.length&&s.cache.at(-1).t>=begin){
+    assert(!Object.keys(s.positions).length,'旧持仓等下一个整刻');
+    console.log('等待下一刻钟');return;
+  }
+  else a=await bars(F,begin-28800*F,begin);
   const {now,edge,minutes,ticker}=await catchUp(s,a,begin);
   assert(a.slice(-289).every((b,i)=>b.t===edge-(289-i)*F&&positive(b.c)),'缓存K线不连续');
   if(mode==='check'){
     assert(positive(+ticker.price));
+    console.log(s.config.source,iso(edge));
     const sig=signal(a);
     console.log('CHECK PASS | read only | balances',s.wallets,'| history',s.history.length,'| signals',sig.signals,'| price',ticker.price);
     return;
   }
   s.cloudActive=true;
   const notes=processScan(s,a,minutes,now,Number(ticker.price));
+  reconcile(s,rates);
   const first=a.length-289;
   s.cache=a.slice(first);
   for(const n of [1440,5760]){
@@ -260,13 +300,13 @@ async function run(){
   fs.writeFileSync('state.json.tmp',JSON.stringify(s,null,2)+'\n');
   fs.renameSync('state.json.tmp','state.json');
   fs.writeFileSync('.of5-events',JSON.stringify(notes),{mode:0o600});
-  console.log('Spot |',s.lastRunAt,'| 1m replay',minutes.length,'| accounts',s.wallets);
+  console.log(s.config.source,iso(edge),s.lastDecision.status,s.lastRunAt,'| 1m replay',minutes.length,'| accounts',s.wallets);
 }
 async function notify(){
   const env=process.env,ch=env.WECHAT_CHANNEL||'serverchan';
   for(const ev of JSON.parse(fs.readFileSync('.of5-events','utf8'))){
     if(ev.account!=='OF5')continue;
-    const title='【BTCUSDT 模拟】OF1 5% · 现货信号 · 逐仓5倍',content=ev.msg+'（UTC，补检可延迟，资金费先估后校）';
+    const title='【BTCUSDT 模拟】OF1 5% · '+(JSON.parse(fs.readFileSync('state.json')).config.source===PERP?'永续':'现货')+' · 15m · 逐仓5倍',content=ev.msg+'（UTC，补检可延迟，资金费先估后校）';
     let url,body;
     if(ch==='serverchan'&&env.SERVERCHAN_SENDKEY){
       url='https://sctapi.ftqq.com/'+encodeURIComponent(env.SERVERCHAN_SENDKEY)+'.send';body={title,desp:content};
@@ -288,7 +328,7 @@ export async function catchUp(s,a,begin,clock=Date.now,read=bars,request=get){
   let edge=begin,prev=s.cursor,minutes=[],nextMinute=prev;
   const positions=Object.values(s.positions),partials=new Map();
   for(let attempt=0;attempt<4;attempt++){
-    const end=Math.floor(clock()/M)*M,target=Math.floor(end/F)*F;
+    const end=Math.floor(clock()/M)*M,target=boundary(end);
     assert(target>=edge&&(!positions.length||(Number.isSafeInteger(nextMinute)&&nextMinute<=end&&nextMinute%M===0)));
     if(target>edge)a.push(...await read(F,edge,target));
     edge=target;
@@ -307,6 +347,7 @@ export async function catchUp(s,a,begin,clock=Date.now,read=bars,request=get){
     }
     const ticker=await request('ticker/price?symbol=BTCUSDT');
     const now=clock();
+    if(futures)assert(ticker.symbol==='BTCUSDT'&&Math.abs(now-Number(ticker.time))<60000,'永续报价过期');
     if(Math.floor(now/M)*M===end)return {now,edge,minutes,ticker};
   }
   throw Error('连续跨分钟未能同步，保留原账本');
