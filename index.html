@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BTCUSDT AI 云端自动交易室 · 三账户</title>
+<title>BTCUSDT AI 云端自动交易室 · 四账户</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#0b1120;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px}
@@ -134,9 +134,9 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <div class="wrap">
 <header class="hdr"><div class="brand">
 <svg class="coin" viewBox="0 0 48 48"><defs><linearGradient id="gold" x2="0.6" y2="1"><stop stop-color="#ffdb8b"/><stop offset="1" stop-color="#ff851b"/></linearGradient></defs><circle cx="24" cy="24" r="23" fill="url(#gold)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#fff8"/><g transform="rotate(14 24 24)" stroke="#fff" fill="none"><path stroke-width="3.8" d="M14 14H25Q36 14 31 22L26 24Q36 25 32 32Q31 34 25 34H14M19 14V34M19 24H27"/><path d="M21 8V14M26 8V14M21 34V40M26 34V40" stroke-width="2.5"/></g></svg>
-<div><small>BTCUSDT　/　SNOWFALL</small><h1>云端交易室 · 三账户</h1></div></div>
+<div><small>BTCUSDT　/　SNOWFALL</small><h1>云端交易室 · 四账户</h1></div></div>
 <div class="tools"><button id="snow"><svg viewBox="0 0 24 24"><path d="M12 1V23M2 6L22 18M2 18L22 6M8 3L12 7L16 3M8 21L12 17L16 21M3 10L7 9L6 5M18 19L17 15L21 14M3 14L7 15L6 19M18 5L17 9L21 10"/></svg><span>飘雪 · 轻</span></button><button id="color">◐　极夜紫</button><button id="wall">✧　涂鸦</button><button onclick="refreshAll()">↻ 刷新状态</button><button onclick="exportJson()">导出备份</button></div></header>
-<section id="hero" class="box"><div><div class="numbers"><b style="font-size:14px">三账户总资产</b><span class="badge" id="liveBadge">正在同步</span><span id="scanClock" role="timer"></span></div><div class="big" id="net"></div><div class="minor" id="result"></div></div>
+<section id="hero" class="box"><div><div class="numbers"><b style="font-size:14px">四账户总资产</b><span class="badge" id="liveBadge">正在同步</span><span id="scanClock" role="timer"></span></div><div class="big" id="net"></div><div class="minor" id="result"></div></div>
 <div id="equityPanel"><div id="equityHead"><b>资金曲线</b><span id="equityInfo"></span></div>
 <svg id="equityPlot" role="img" viewBox="0 0 400 68" preserveAspectRatio="none"></svg>
 <div id="equityFoot"><span>初始 $300,000</span><span id="equityEnd"></span></div></div>
@@ -150,7 +150,7 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
     <div id="posBox" style="font-size:12.5px;color:#94a3b8;">正在读取持仓...</div>
   </div>
 
-  <section class="box ledgerHead" id="fund"><strong>三账户资金费</strong><span id="latestFee"></span><button onclick="document.getElementById('fees').showModal()">查看明细 ›</button></section>
+  <section class="box ledgerHead" id="fund"><strong>四账户资金费</strong><span id="latestFee"></span><button onclick="document.getElementById('fees').showModal()">查看明细 ›</button></section>
   <section class="box" id="trades">
     <div class="ledgerHead"><strong>历史成交明细 <span class="muted" id="tradeCount"></span></strong><button onclick="document.getElementById('allTrades').showModal()">查看全部 ›</button></div>
     <div style="overflow:auto"><table class="mono">
