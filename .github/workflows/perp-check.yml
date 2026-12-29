@@ -1,0 +1,24 @@
+name: BTCUSDT perpetual feed check
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/perp-check.yml']
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public USD-M endpoints
+        run: |
+          node --input-type=module <<'JS'
+          for(const path of ['v1/klines?symbol=BTCUSDT&interval=5m&limit=50','v1/klines?symbol=BTCUSDT&interval=1m&limit=2','v1/fundingRate?symbol=BTCUSDT&limit=1','v2/ticker/price?symbol=BTCUSDT','v1/aggTrades?symbol=BTCUSDT&limit=2']){
+            try {
+              const r=await fetch('https://fapi.binance.com/fapi/'+path,{signal:AbortSignal.timeout(12000)});
+              console.log(path,r.status);
+              if(!r.ok)throw Error('HTTP '+r.status);
+              const a=await r.json();
+              if(path.includes('klines') && !(a[0][9]>=0 && Number(a[0][5])>=Number(a[0][9]) && Date.now()-a.at(-1)[6]<60000))throw Error('Stale or missing volume');
+            }catch(e){console.error(e.message);process.exitCode=1}
+          }
+          JS
