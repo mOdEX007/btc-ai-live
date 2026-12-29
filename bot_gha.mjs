@@ -200,12 +200,12 @@ export function processScan(s,a,minutes,now,price){
       if(b.t<Date.parse(p.entryTime)){
         if(b.t+M>Date.parse(p.entryTime)){
           assert(b.partial?.[p.id],'开仓分钟缺数据');
-          check(b.partial[p.id],b.t+M,(b.t+M)%Q===0);
+          check(b.partial[p.id],b.t+M,(b.t+M)%F===0);
         }
         continue;
       }
       fund(b.t,b.o);
-      check(b,b.t+M,(b.t+M)%Q===0);
+      check(b,b.t+M,(b.t+M)%F===0);
     }
     fund(end,price);
     if(p)check({o:price,h:price,l:price,c:price},now,false);
@@ -224,7 +224,8 @@ export function processScan(s,a,minutes,now,price){
   return events;
 }
 export async function entryMinute(ts,bar,entry,request=get,whole=false){
-  const start=whole?bar.t:ts;
+  const fallback=()=>{console.warn('::warning::开仓分钟逐笔回放降级为1m K线保守高低点',iso(ts));return {o:entry,h:Math.max(entry,bar.h),l:Math.min(entry,bar.l),c:bar.c};};try{
+    const start=whole?bar.t:ts;
   const end=bar.t+M;
   let query='startTime='+start+'&endTime='+(end-1),next=null,hi=entry,lo=entry,close=entry,last=start;
   for(let page=0;page<100;page++){
@@ -245,7 +246,7 @@ export async function entryMinute(ts,bar,entry,request=get,whole=false){
     }
     query='fromId='+next;
   }
-  throw Error('成交分页超限，保留原账本');
+  return fallback();}catch(e){if(!whole)return entryMinute(ts,bar,entry,request,true);console.warn('::warning::开仓分钟逐笔异常已降级:',e?.message||e);return fallback();}
 }
 async function run(){
   const raw=JSON.parse(fs.readFileSync('state.json','utf8'));
