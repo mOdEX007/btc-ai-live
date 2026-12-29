@@ -53,22 +53,24 @@ jobs:
                   out[t]=(v,c)
               require(all(edge-i*step in out for i in range(1,n+1)),'missing closed bars, latest='+str(max(out,default=0)))
               return out
-          def flow(rows,ok,bars,edge):
+          def flow(rows,ok,bars,edge,step=300000):
               raw={}
               for x in rows:
                   t,s,b=x[:3] if ok else (x['ts'],x['sellVolume'],x['buyVolume'])
                   t=int(t);b,s=num(b),num(s)
-                  require(t not in raw and min(b,s)>=0 and t%300000==0,'invalid flow')
+                  require(t not in raw and min(b,s)>=0 and t%step==0,'invalid flow')
                   raw[t]=(b,s)
               require(bars,'no 5m crosscheck')
-              ts=[edge-i*300000 for i in range(1,49)]
+              ts=[edge-i*step for i in range(1,14400000//step+1)]
               candidates=[]
-              for shift in [0,300000]:
+              for shift in [0,step]:
                   if all(t+shift in raw for t in ts):
                       seq=[raw[t+shift] for t in ts]
                       errors=[abs(sum(x)-bars[t][0])/max(bars[t][0],1e-9) for t,x in zip(ts,seq)]
                       candidates.append((median(errors),max(errors),shift,seq))
-              require(candidates,'no 48 aligned flow bins, latest='+str(max(raw)))
+              if not candidates:
+                  raise ValueError(f'flow n={len(raw)} need={len(ts)} earliest={min(raw)} latest={max(raw)}')
+          
               med,worst,shift,seq=min(candidates)
               require(worst<=.01,f'volume mismatch median={med:.3%} max={worst:.3%} offset={shift}')
               total=sum(b+s for b,s in seq)
@@ -104,6 +106,18 @@ jobs:
                       except Exception as ex: msg='FAIL '+str(ex)[:140]
                       print('CHECK',venue,i+1,key,round(time.monotonic()-start,2),msg.replace('\n',' '),flush=True)
                   if len(blocked)==4:break
+                  if not ok and bars and 'flow' not in blocked:
+                      edge=now//900000*900000
+                      for version,step in [('v3',300000),('v2',900000),('v3',900000)]:
+                          time.sleep(1.2)
+                          try:
+                              u=feeds[venue]['flow'].split('&')[0] if version=='v2' else 'https://api.bitget.com/api/v3/market/futures-active-buy-sell?symbol=BTCUSDT'
+                              rows=get(u+'&period='+str(step//60000)+'m')
+                              agg={t:(sum(bars[t+j][0] for j in range(0,step,300000)),0) for t in range(edge-14400000,edge,step)}
+                              msg=flow(rows,False,agg,edge,step)
+                          except Exception as e:
+                              msg='FAIL '+str(e)[:140]
+                          print('CHECK Bitget alt',i+1,version,step,msg,flush=True)
               return venue,[counts[k] for k in feeds[venue]]
           with cf.ThreadPoolExecutor(2) as pool:
               results=list(pool.map(test,feeds))
