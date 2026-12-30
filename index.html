@@ -324,7 +324,9 @@ let SIM_RESULTS = null;
 let SOUND_ON = true;
 let LAST_ALERT_EDGE = 0;
 let LOADING = false;
-
+let CACHED_SERIES = null;
+let CACHED_SERIES_KEY = '';
+  
 const $ = elId => document.getElementById(elId);
 const fmtUsd = x => Number.isFinite(x) ? '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--';
 const fmtPct = (x, d = 2) => Number.isFinite(x) ? (x > 0 ? '+' : '') + (x * 100).toFixed(d) + '%' : '--';
@@ -422,10 +424,12 @@ function precomputeSeries(bars) {
   return { sigArr, volArr };
 }
 
-function runPerpReplay(bars, fundingMap, startMs, livePrice) {
+function runPerpReplay(bars, fundingMap, startMs, livePrice, formingBar) {
   const n = bars.length;
   if (n < 289) return null;
-  const { sigArr, volArr } = precomputeSeries(bars);
+  const sKey = n + ':' + bars[n - 1].t;
+  if (CACHED_SERIES_KEY !== sKey) { CACHED_SERIES = precomputeSeries(bars); CACHED_SERIES_KEY = sKey; }
+  const { sigArr, volArr } = CACHED_SERIES;
   const fee = 0.0005, slip = 0.0001;
   const defs = [
     { code: 'OF1', name: 'OF1 永续 · 1%', risk: 0.01, lockC: false, accent: '#bca4ff' },
@@ -498,11 +502,11 @@ function runPerpReplay(bars, fundingMap, startMs, livePrice) {
         }
       }
 
-      if (!pos && i + 1 < n && barEnd >= cooldown && barEnd % Q === 0) {
+      if (!pos && barEnd >= cooldown && barEnd % Q === 0) {
         const dir = sigArr[i];
         const vol = volArr[i];
         if (dir !== 0 && vol > 0 && wallet > 0) {
-          const entryP = bars[i + 1].o;
+          const entryP = (i + 1 < n) ? bars[i + 1].o : (formingBar?.o || livePrice || b.c);
           const D = b.c * vol;
           const qty = Math.min((wallet * def.risk) / D, (4.95 * wallet) / entryP);
           const stop = entryP - dir * D;
@@ -594,7 +598,7 @@ function showError(e) {
 
 function hideError() { $('errBox').style.display = 'none'; }
 
-let ALARM_TIMER = null; let ALARM_ACTIVE = false; const ALERT_AUDIO = new Audio('./minion_signal.mp3'); ALERT_AUDIO.preload = 'auto'; ALERT_AUDIO.volume = 1.0; document.addEventListener('pointerdown', () => { try { ALERT_AUDIO.muted = true; const p = ALERT_AUDIO.play(); if (p && p.then) p.then(() => { ALERT_AUDIO.pause(); ALERT_AUDIO.currentTime = 0; ALERT_AUDIO.muted = false; }).catch(() => { ALERT_AUDIO.muted = false; }); } catch {} }, { once: true }); function playOnce() { try { ALERT_AUDIO.currentTime = 0; const pr = ALERT_AUDIO.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => {}); } catch {} } function updateSoundBtn() { const btn = $('soundBtn'); if (ALARM_ACTIVE) { btn.textContent = '🔕 停止响铃（有信号！）'; btn.className = 'btn short'; } else { btn.textContent = SOUND_ON ? '🔔 声音提醒 · 开' : '🔔 声音提醒 · 关'; btn.className = SOUND_ON ? 'btn on' : 'btn'; } } function startAlarm() { if (ALARM_ACTIVE) return; ALARM_ACTIVE = true; updateSoundBtn(); playOnce(); ALARM_TIMER = setInterval(() => { if (!ALARM_ACTIVE) return; playOnce(); }, 3200); } function stopAlarm() { ALARM_ACTIVE = false; if (ALARM_TIMER) { clearInterval(ALARM_TIMER); ALARM_TIMER = null; } try { ALERT_AUDIO.pause(); ALERT_AUDIO.currentTime = 0; } catch {} updateSoundBtn(); } function playChime() { playOnce(); }
+let ALARM_TIMER = null; let ALARM_ACTIVE = false; const ALERT_AUDIO = new Audio('./minion_signal.mp3'); ALERT_AUDIO.preload = 'auto'; ALERT_AUDIO.volume = 1.0; const BASE_TITLE = document.title; let TITLE_TIMER = null; let AUDIO_BLOCKED = false; function fallbackBeep() { try { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return; const ctx = new Ctx(); if (ctx.state === 'suspended') ctx.resume(); [880, 1174.66].forEach((freq, idx) => { const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'triangle'; osc.frequency.value = freq; g.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16); g.gain.exponentialRampToValueAtTime(0.45, ctx.currentTime + idx * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.28); osc.connect(g); g.connect(ctx.destination); osc.start(ctx.currentTime + idx * 0.16); osc.stop(ctx.currentTime + idx * 0.16 + 0.3); }); } catch {} } document.addEventListener('pointerdown', () => { if (ALARM_ACTIVE) { AUDIO_BLOCKED = false; playOnce(); updateSoundBtn(); return; } try { ALERT_AUDIO.muted = true; const p = ALERT_AUDIO.play(); if (p && p.then) p.then(() => { ALERT_AUDIO.pause(); ALERT_AUDIO.currentTime = 0; ALERT_AUDIO.muted = false; }).catch(() => { ALERT_AUDIO.muted = false; }); } catch { ALERT_AUDIO.muted = false; } }, { once: true }); function playOnce() { try { ALERT_AUDIO.muted = false; ALERT_AUDIO.currentTime = 0; const pr = ALERT_AUDIO.play(); if (pr && typeof pr.then === 'function') { pr.then(() => { if (AUDIO_BLOCKED) { AUDIO_BLOCKED = false; updateSoundBtn(); } }).catch(err => { if (err && err.name === 'NotAllowedError') { AUDIO_BLOCKED = true; updateSoundBtn(); } else fallbackBeep(); }); } } catch { fallbackBeep(); } } function updateSoundBtn() { const btn = $('soundBtn'); if (ALARM_ACTIVE) { btn.textContent = AUDIO_BLOCKED ? '🔇 点此开启响铃（有信号！）' : '🔕 停止响铃（有信号！）'; btn.className = 'btn short'; } else { btn.textContent = SOUND_ON ? '🔔 声音提醒 · 开' : '🔔 声音提醒 · 关'; btn.className = SOUND_ON ? 'btn on' : 'btn'; } } function startAlarm() { if (ALARM_ACTIVE) return; ALARM_ACTIVE = true; updateSoundBtn(); playOnce(); ALARM_TIMER = setInterval(() => { if (ALARM_ACTIVE) playOnce(); }, 3200); let flip = false; TITLE_TIMER = setInterval(() => { flip = !flip; document.title = flip ? '🚨 有信号咯！BTCUSDT 永续' : BASE_TITLE; }, 900); } function stopAlarm() { ALARM_ACTIVE = false; AUDIO_BLOCKED = false; if (ALARM_TIMER) { clearInterval(ALARM_TIMER); ALARM_TIMER = null; } if (TITLE_TIMER) { clearInterval(TITLE_TIMER); TITLE_TIMER = null; } document.title = BASE_TITLE; try { ALERT_AUDIO.pause(); ALERT_AUDIO.currentTime = 0; } catch {} updateSoundBtn(); } function playChime() { playOnce(); }
 
 async function loadInitialHistory() {
   if (LOADING) return;
@@ -730,7 +734,7 @@ function drawSimCurve(acc) {
 function renderSimSection() {
   if (CLOSED_BARS.length < 289) return;
   const startMs = getSimStartMs();
-  SIM_RESULTS = runPerpReplay(CLOSED_BARS, FUNDING_MAP, startMs, LIVE_PRICE);
+  SIM_RESULTS = runPerpReplay(CLOSED_BARS, FUNDING_MAP, startMs, LIVE_PRICE, FORMING_BAR);
   if (!SIM_RESULTS) return;
   const accList = ['OF1', 'OF5', 'OFC'];
   $('simCards').innerHTML = Array.from(accList, code => {
@@ -965,7 +969,7 @@ document.querySelectorAll('#riskPills .pill').forEach(btn => {
   $(elId).addEventListener('change', () => { savePrefs(); renderPriceAndCalc(); });
 });
 
-$('soundBtn').onclick = () => { if (ALARM_ACTIVE) { stopAlarm(); return; }
+$('soundBtn').onclick = () => { if (ALARM_ACTIVE && AUDIO_BLOCKED) { AUDIO_BLOCKED = false; playOnce(); updateSoundBtn(); return; } if (ALARM_ACTIVE) { stopAlarm(); return; }
   SOUND_ON = !SOUND_ON;
    updateSoundBtn();  if (SOUND_ON) playOnce();
 };
