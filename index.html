@@ -127,6 +127,14 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 #stratGrid .box>div:first-child{flex-wrap:wrap;gap:4px}
 @media(min-width:1250px){#stratGrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}#stratGrid.four .box{padding:15px}}
 @media(min-width:700px) and (max-width:1249px){#stratGrid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.perp-entry{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;text-decoration:none;color:#f8faff;background:linear-gradient(135deg,rgba(115,230,255,.16),rgba(188,164,255,.22) 55%,rgba(255,208,131,.18));border:1px solid rgba(115,230,255,.45);box-shadow:0 4px 18px rgba(115,230,255,.18),inset 0 1px rgba(255,255,255,.18);backdrop-filter:blur(10px);transition:transform .16s,border-color .16s,box-shadow .16s;flex-shrink:0}
+.perp-entry:hover{transform:translateY(-1px);border-color:#ffd083;box-shadow:0 6px 22px rgba(255,208,131,.28)}
+.perp-entry svg{width:28px;height:28px;flex-shrink:0;filter:drop-shadow(0 0 8px rgba(115,230,255,.45))}
+.perp-entry .pe-txt{display:flex;flex-direction:column;line-height:1.15}
+.perp-entry .pe-txt b{font-size:12px;font-weight:700;letter-spacing:.3px;color:#fff}
+.perp-entry .pe-txt small{font-size:9.5px;letter-spacing:.8px;color:#73e6ff;font-weight:600}
+@media(min-width:861px){.perp-entry{order:3;margin-left:0}}
+@media(max-width:600px){.perp-entry{padding:5px 10px 5px 7px;gap:6px}.perp-entry svg{width:24px;height:24px}.perp-entry .pe-txt b{font-size:11px}}
 </style>
 </head>
 <body>
@@ -135,6 +143,7 @@ dialog{background:var(--ink)}dialog::backdrop{backdrop-filter:blur(6px)}
 <header class="hdr"><div class="brand">
 <svg class="coin" viewBox="0 0 48 48"><defs><linearGradient id="gold" x2="0.6" y2="1"><stop stop-color="#ffdb8b"/><stop offset="1" stop-color="#ff851b"/></linearGradient></defs><circle cx="24" cy="24" r="23" fill="url(#gold)"/><circle cx="24" cy="24" r="20" fill="none" stroke="#fff8"/><g transform="rotate(14 24 24)" stroke="#fff" fill="none"><path stroke-width="3.8" d="M14 14H25Q36 14 31 22L26 24Q36 25 32 32Q31 34 25 34H14M19 14V34M19 24H27"/><path d="M21 8V14M26 8V14M21 34V40M26 34V40" stroke-width="2.5"/></g></svg>
 <div><small>BTCUSDT　/　SNOWFALL</small><h1>云端交易室 · 四账户</h1></div></div>
+<a class="perp-entry" href="./perp.html" title="打开 BTCUSDT 永续实时看盘助手"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="peRing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#73e6ff"/><stop offset="1" stop-color="#bca4ff"/></linearGradient><linearGradient id="peLine" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#ffdb8b"/><stop offset="1" stop-color="#ff8c24"/></linearGradient></defs><circle cx="24" cy="24" r="21" fill="#0d1026" stroke="url(#peRing)" stroke-width="2.2"/><circle cx="24" cy="24" r="13.5" fill="none" stroke="#73e6ff44" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M13 28 L19.5 21 L25 25 L33.5 15.5" fill="none" stroke="url(#peLine)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.5" cy="15.5" r="3.4" fill="#34d399"/><circle cx="33.5" cy="15.5" r="6" fill="#34d39944"/></svg><span class="pe-txt"><b>永续看盘</b><small>LIVE PERP ›</small></span></a>
 <div class="tools"><button id="snow"><svg viewBox="0 0 24 24"><path d="M12 1V23M2 6L22 18M2 18L22 6M8 3L12 7L16 3M8 21L12 17L16 21M3 10L7 9L6 5M18 19L17 15L21 14M3 14L7 15L6 19M18 5L17 9L21 10"/></svg><span>飘雪 · 轻</span></button><button id="color">◐　极夜紫</button><button id="wall">✧　涂鸦</button><button onclick="refreshAll()">↻ 刷新状态</button><button onclick="exportJson()">导出备份</button></div></header>
 <section id="hero" class="box"><div><div class="numbers"><b style="font-size:14px">四账户总资产</b><span class="badge" id="liveBadge">正在同步</span><span id="scanClock" role="timer"></span></div><div class="big" id="net"></div><div class="minor" id="result"></div></div>
 <div id="equityPanel"><div id="equityHead"><b>资金曲线</b><span id="equityInfo"></span></div>
