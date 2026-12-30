@@ -130,8 +130,8 @@
       "OFC": 0
     }
   },
-  "lastRunAt": "2026-12-30T14:00:53.613Z",
-  "scanCount": 501,
+  "lastRunAt": "2026-12-30T14:05:53.675Z",
+  "scanCount": 502,
   "funding": [
     {
       "account": "OF1",
@@ -265,11 +265,11 @@
     "OF5": 0,
     "OFC": 0
   },
-  "revision": 482,
+  "revision": 483,
   "cloudActive": true,
   "skippedWindows": 22,
-  "cursor": 1798639200000,
-  "quote": 48830,
+  "cursor": 1798639500000,
+  "quote": 48811.19,
   "cache": [
     {
       "t": 1798552500000,
