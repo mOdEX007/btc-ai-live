@@ -164,7 +164,7 @@
   </section>
   <details open class="box" style="padding:12px 14px">
     <summary style="cursor:pointer;font-weight:700;color:var(--gold);font-size:14px;display:flex;justify-content:space-between;align-items:center"><span>🧭 四资产周线宏观共振与 BTC 策略 · 场景推演沙盒（点击可收起）</span><span class="muted" style="font-weight:400">静态研究样例</span></summary>
-  <section id="weeklyStrategy" class="box" aria-label="场景推演" style="min-width:0">
+  <div id="liveMacroStrip" style="margin:10px 0;padding:12px 14px;border-radius:12px;background:#0d1024;border:1px solid rgba(115,230,255,.32);font-size:12px;line-height:1.65">正在同步每日真实宏观周线数据 (macro_weekly.json)...</div><section id="weeklyStrategy" class="box" aria-label="场景推演" style="min-width:0">
     <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
       <span class="muted" style="line-height:1.6">2026 年 12 月静态场景 · 原稿数据未经独立验证 · 不接入实时行情或 OF1 账户</span>
     </div>
@@ -850,7 +850,7 @@ loadPrefs();
 updateQuarterClock();
 
 health();cloud();refreshTicker();
-restore().then(refreshRecentBars);
+async function loadLiveMacro() { const el = $('liveMacroStrip'); if (!el) return; try { const r = await fetch('./macro_weekly.json?t=' + (+new Date()), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); const m = await r.json(); const st = m.stablecoin ? `稳定币 $${m.stablecoin.mcapB}B (13W ${m.stablecoin.mom13wPct > 0 ? '+' : ''}${m.stablecoin.mom13wPct}%)` : '稳定币数据暂缺'; const brk = m.midweekBreaker ? '<span class="tag short">🔴 周中熔断触发（先减半仓）</span>' : '<span class="tag long">🟢 周中防守正常</span>'; const g = m.of1Guidance || {}; el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">` + `<b style="color:var(--b);font-size:13px">📡 实时自动更新 · ${m.regime}</b>` + `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">${brk}<span class="muted mono">周线基准 ${m.weekAsOf}</span></span>` + `</div>` + `<div class="mono" style="color:#e2e8f0;margin-bottom:6px">` + `SPX ${m.spx.weekly} (40W ${m.spx.dev40Pct > 0 ? '+' : ''}${m.spx.dev40Pct}%) · ` + `NDX ${m.nasdaq.ndxWeekly} (40W ${m.nasdaq.ndxDev40Pct > 0 ? '+' : ''}${m.nasdaq.ndxDev40Pct}%) · ` + `DXY ${m.dxy.weekly} (26W ${m.dxy.mom26wPct > 0 ? '+' : ''}${m.dxy.mom26wPct}% · 双因子乘数 ${m.dxy.liqDualMult}x) · ` + `${st} · BTC $${m.btc.weekly} (40W $${m.btc.wma40}, 13W高 $${m.btc.high13w})` + `</div>` + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">` + `<span style="color:var(--gold)">⚡ OF1 联动：<b>${g.mode || '--'}</b>（做多 ${g.longRiskPct}% / 做空 ${g.shortRiskPct}%）· ${g.note || ''}</span>` + `<button type="button" class="pill active" id="syncMacroRiskBtn">一键同步至下方 OF1 计算器</button>` + `</div>`; const btn = $('syncMacroRiskBtn'); if (btn) btn.onclick = () => { const dir = (LAST_SIGNAL && (LAST_SIGNAL.of || (LAST_SIGNAL.bull ? 1 : -1))) || -1; const targetR = dir > 0 ? g.longRiskPct : g.shortRiskPct; if (targetR) { $('riskInput').value = String(targetR); document.querySelectorAll('#riskPills .pill').forEach(b => b.classList.toggle('active', b.dataset.r === String(targetR))); savePrefs(); renderPriceAndCalc(); btn.textContent = `已同步：${dir > 0 ? '做多' : '做空'} ${targetR}%`; } }; } catch (e) { el.textContent = '实时宏观数据暂未就绪（等待每日 Actions 更新）'; } } loadLiveMacro(); restore().then(refreshRecentBars);
 setInterval(()=>{updateQuarterClock();if(problem())health()},1000);
 setInterval(refreshTicker,5000);
 setInterval(refreshRecentBars,15000);
