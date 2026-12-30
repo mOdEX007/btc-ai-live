@@ -987,6 +987,46 @@
       // 初始化渲染
       updateDashboard();
       updateFrictionStress();
+  async function syncLiveWeekly() {
+    try {
+      const r = await fetch('./macro_weekly.json?t=' + (+new Date()), { cache: 'no-store' });
+      if (!r.ok) return;
+      const m = await r.json();
+      if (!m || !m.spx || !m.nasdaq || !m.dxy || !m.btc) return;
+      Object.assign(MA_REF, {
+        spx40: m.spx.wma40,
+        spx60: m.spx.wma60,
+        ndx40: m.nasdaq.ndxWma40,
+        ixic60: m.nasdaq.ixicWma60,
+        dxy20: m.dxy.wma20,
+        dxy60: m.dxy.wma60,
+        btc40: m.btc.wma40
+      });
+      Object.assign(PRESETS.live, {
+        spx: m.spx.weekly,
+        spxDaily: m.spx.daily,
+        ixic: m.nasdaq.ixicWeekly,
+        ndx: m.nasdaq.ndxWeekly,
+        dxy: m.dxy.weekly,
+        dxyRoc: m.dxy.mom26wPct,
+        btc: m.btc.weekly,
+        showIntradayWarn: !!m.midweekBreaker
+      });
+      state = { ...PRESETS.live };
+      // 更新页面上原有的“固定样例 / 2026-12-25”静态标识为实时周线基准日期
+      document.querySelectorAll('span,div,button').forEach(el => {
+        if (el.children.length === 0) {
+          if (el.textContent.includes('固定样例')) el.textContent = `实时周线 · ${m.weekAsOf} 当周`;
+          else if (el.textContent.includes('原始场景 (2026-12)')) el.textContent = `实时周线 (${m.weekAsOf.slice(5)})`;
+          else if (el.textContent.includes('2026 年 12 月静态场景')) el.textContent = `实时宏观自动更新 · 周线基准 ${m.weekAsOf} · 每日北京时间 08:15 自动校准`;
+        }
+      });
+      updateDashboard();
+      updateFrictionStress();
+    } catch {}
+  }
+  syncLiveWeekly();
+  setInterval(syncLiveWeekly, 900000);
     })();
   </script>
 <script>
