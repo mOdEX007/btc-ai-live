@@ -186,21 +186,20 @@
       <div class="muted" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;line-height:1.7">回测按 QQQ 复权价计算，只做多、无杠杆，买卖各计0.05%成本，空仓不计息。4%为收盘触发线，跳空可能扩大亏损。历史最大单笔亏损5.94%，最大回撤13.40%。</div>
     </div>
   </section>
-  <section id="geminiNeon" class="box" aria-label="Gemini NEON 场景推演" style="min-width:0">
+  <section id="weeklyStrategy" class="box" aria-label="场景推演" style="min-width:0">
     <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-      <strong style="color:var(--b);letter-spacing:1px">GEMINI NEON</strong>
       <span class="muted" style="line-height:1.6">2026 年 12 月静态场景 · 原稿数据未经独立验证 · 不接入实时行情或 OF1 账户</span>
     </div>
-    <iframe id="neonFrame" title="Gemini NEON 四资产场景推演和仓位计算器" sandbox="allow-scripts" style="display:block;width:100%;height:1320px;border:0;border-radius:12px"></iframe>
+    <iframe id="weeklyFrame" title="四资产场景推演和仓位计算器" sandbox="allow-scripts" style="display:block;width:100%;height:1320px;border:0;border-radius:12px"></iframe>
     <script>
       (() => {
-        const frame = document.getElementById('neonFrame');
+        const frame = document.getElementById('weeklyFrame');
         window.addEventListener('message', event => {
           if (event.source !== frame.contentWindow || event.origin !== 'null') return;
-          const h = event.data?.neonHeight;
+          const h = event.data?.weeklyHeight;
           if (Number.isInteger(h) && h >= 200 && h <= 12000) frame.style.height = h + 'px';
         });
-        frame.src = './gemini-neon.html';
+        frame.src = './weekly-strategy.html';
       })();
     </script>
   </section>
