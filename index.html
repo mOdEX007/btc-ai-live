@@ -279,7 +279,7 @@
 
   <section class="box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      <strong style="font-size:15px;color:var(--b)">手动持仓参考 · 自填极值，不执行订单</strong>
+      <strong style="font-size:15px;color:var(--b)">手动持仓参考 · 已收盘 5m 跟踪，不执行订单</strong>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="fillPosBtn" disabled>按测算价填入</button>
         <button class="btn" id="clearPosBtn">清空持仓</button>
@@ -300,19 +300,21 @@
       </div>
       <div class="field">
         <label for="posBest">持仓极值（多最高 / 空最低）</label>
-        <input id="posBest" type="number" step="0.1" placeholder="填写已确认极值" />
+        <input id="posBest" type="number" step="0.1" placeholder="输入初始极值，自动续跟" />
       </div>
     </div>
     <div class="grid4" style="margin-top:8px">
-      <div class="cell"><div class="lbl">当前浮盈 (R)</div><div class="val mono" id="pR">--</div></div>
+      <div class="cell"><div class="lbl">当前价差 (R)</div><div class="val mono" id="pR">--</div></div>
       <div class="cell"><div class="lbl">2.2× 移动止盈位</div><div class="val mono" style="color:var(--gold)" id="pTrail">--</div></div>
       <div class="cell"><div class="lbl">OFC 2R 锁盈状态</div><div class="val mono" id="pLock">--</div></div>
-      <div class="cell"><div class="lbl">C 版参考止损</div><div class="val mono" style="color:var(--ok)" id="pFinalStop">--</div></div>
+      <div class="cell"><div class="lbl">C 版参考止损（5m）</div><div class="val mono" style="color:var(--ok)" id="pFinalStop">--</div></div>
     </div>
   </section>
 
   <footer class="muted" style="text-align:center;padding:4px 0">
-    数据直连币安 USD-M 永续公开接口（fapi.binance.com），历史重放完全由币安永续公开 K 线与资金费净支出率确定性计算。
+    浏览器直连币安 USD-M 永续 · 仅模拟。页面关闭后停止本机提醒，重开后补齐历史。本机快照可导出，清除浏览器数据会删除本机副本。<br>
+    回撤按持仓期间可观察的标记价估算。未收盘退出为暂估。分钟内价格先后顺序未知，锁盈仍可能回吐。遇跳空，损失可能超过预算。<br>
+    强平采用示例维持保证金档位，未读取个人账户档位，未计强平附加费。同一分钟同时触及强平与止损时，优先按估算强平处理。
   </footer>
 </div>
 
@@ -375,7 +377,7 @@ function health(){
   const why=problem();
   valid=!why;
   $('errBox').style.display=why?'block':'none';
-  $('errBox').textContent=why?why+' · 计算与提醒暂停，已有数字为上次快照':'';
+  $('errBox').textContent=why?why+(mainBook?' · 计算与提醒暂停，已有数字为上次快照':' · 暂停信号，首次加载需要下载历史行情'):'';
   $('connBadge').className='tag '+(why?'short':'long');
   $('connBadge').textContent=why?'待核验':'永续直连 · '+data.bars.length.toLocaleString()+' 根';
   $('health').textContent=why?'数据待核验':'K 线连续 · 标记价已核 · 资金费已核';
@@ -402,7 +404,7 @@ async function cloud(){
     const synced=!spot&&s.config.source==='BTCUSDT PERPETUAL'&&s.perpBook?.model==='perp-v3'&&s.perpBook.edge===data?.forming.t;
     el.title=s.perpCheck?'最近云端永续检测 '+fmtCnTime(s.perpCheck.at)+' · '+s.perpCheck.result:'云端微信只配置 A 账户';
     el.className='tag '+(lag>20*M?'short':synced?'long':'watch');
-    el.textContent='微信 OF1-A · '+(spot?'现货，与永续独立'+(s.perpCheck?.result?.startsWith('HTTP ')?' · 永续 '+s.perpCheck.result:''):synced?'永续同源 · 送达未核验':'行情同步未确认')+
+    el.textContent='微信 OF1-A · '+(spot?'现货，与永续独立'+(s.perpCheck?.result?.startsWith('HTTP ')?' · 云端永续 '+s.perpCheck.result:''):synced?'永续同源 · 送达未核验':'行情同步未确认')+
       (lag>20*M?' · 云端超时':' · '+Math.floor(lag/M)+' 分钟前');
   }catch{el.className='tag short';el.textContent='微信云端状态未知'}
 }
@@ -423,7 +425,7 @@ async function restore(){
     if(last?.bars?.[0]?.t===Perp.anchor)data={bars:last.bars,minutes:new Map()};
   }catch{$('storage').textContent='本机缓存不可用 · 请导出账本'}
 }
-let savedEdge=0;
+let savedEdge=0,trackedFrom=0;
 async function archive(){
   if(!db||!mainBook||!valid||savedEdge===data.forming.t)return;
   const edge=data.forming.t;
@@ -471,7 +473,7 @@ async function refreshRecentBars(){
     const book=await Perp.resolve(fapiJson,next,Perp.epoch);
     const selected=start===Perp.epoch?book:await Perp.resolve(fapiJson,next,start);
     if(next.forming.t!==Math.floor(Date.now()/F)*F||Date.now()-next.now>45000||Math.floor(next.now/M)!==Math.floor(Date.now()/M)){
-      data=next;throw Error('跨收盘或加载过久，正在重新核验');
+      data=next;setTimeout(refreshRecentBars,1000);throw Error('跨收盘或加载过久，正在重新核验');
     }
     data=next;mainBook=book;SIM_RESULTS=selected;selectedStart=start;
     CLOSED_BARS=data.bars;FORMING_BAR=data.forming;marketAt=data.now;marketError='';
@@ -639,7 +641,20 @@ function renderPriceAndCalc(){
     $('capNote').textContent=(manual?'假设测算 · 非交易信号':'按 A 整刻模拟成交价')+' · '+(o.dir>0?'多':'空')+' '+fmtUsd(o.entry)+(o.capped?' · 已限仓':'')+' · 预计止损含费滑 '+fmtUsd(o.loss)+'，另计资金费与跳空。数量未按交易所步长取整。';
   }
   const posDir=Number($('posDir').value),posEntry=Number($('posEntry').value),posD=Number($('posD').value);
-  const best=Number($('posBest').value)||posEntry;
+  let best=Number($('posBest').value)||posEntry;
+  if([1,-1].includes(posDir)&&posEntry>0&&posD>0&&best>0&&posDir*(best-posEntry)>=0){
+    // Include only candles entirely after manual entry. No pre-entry extremes.
+    if(!trackedFrom)trackedFrom=Math.ceil(Date.now()/F)*F;
+    if(trackedFrom<data.forming.t){
+      const begin=Math.max(0,(trackedFrom-Perp.anchor)/F);
+      for(const b of CLOSED_BARS.slice(begin)){
+        best=posDir>0?Math.max(best,b.h):Math.min(best,b.l);
+      }
+      trackedFrom=data.forming.t;
+      $('posBest').value=String(best);
+      savePrefs();
+    }
+  }
   let tracker=null;
   if([1,-1].includes(posDir)&&posEntry>0&&posD>0&&best>0&&posDir*(best-posEntry)>=0){
     tracker={dir:posDir,entry:posEntry,best,slD:posD,stop:posEntry-posDir*posD,lockTrigger:posEntry+2*posDir*posD,lockFloor:posEntry+posDir*posD};
@@ -653,7 +668,7 @@ function renderPriceAndCalc(){
     $('pLock').innerHTML = tracker.hit2R
       ? '<span style="color:var(--ok)">已触及 · 目标 +1R</span>'
       : `未触及（需 ${fmtUsd(posEntry + posDir * 2 * posD)}）`;
-    $('pFinalStop').textContent = fmtUsd(tracker.finalStop);
+    $('pFinalStop').textContent = fmtUsd(tracker.finalStop)+(posDir*(LIVE_PRICE-tracker.finalStop)<=0?' · 已越过':'');
   } else {
     $('pR').textContent = '--';
     $('pTrail').textContent = '--';
@@ -676,7 +691,7 @@ function savePrefs() {
     localStorage.setItem(PREF_KEY, JSON.stringify({
       sound:SOUND_ON,eq: $('eqInput').value, risk: $('riskInput').value, dir: $('dirSelect').value,
       posDir: $('posDir').value, posEntry: $('posEntry').value, posD: $('posD').value, posBest: $('posBest').value,
-      model:'perp-v3',simRange: SIM_RANGE, simAcc: SIM_ACC
+      model:'perp-v3',trackedFrom,simRange: SIM_RANGE, simAcc: SIM_ACC
     }));
   } catch {}
 }
@@ -691,6 +706,7 @@ function loadPrefs() {
       document.querySelectorAll('#riskPills .pill').forEach(b => b.classList.toggle('active', b.dataset.r === String(d.risk)));
     }
     if (d.dir) $('dirSelect').value = d.dir;
+    if(d.model==='perp-v3'&&Number.isSafeInteger(d.trackedFrom)&&d.trackedFrom%F===0)trackedFrom=d.trackedFrom;
     if (d.posDir) $('posDir').value = d.posDir;
     if (d.posEntry) $('posEntry').value = d.posEntry;
     if (d.posD) $('posD').value = d.posD;
@@ -731,7 +747,14 @@ document.querySelectorAll('#riskPills .pill').forEach(btn => {
 });
 
 ['eqInput', 'riskInput', 'dirSelect', 'posDir', 'posEntry', 'posD', 'posBest'].forEach(elId => {
-  $(elId).addEventListener('input', () => { savePrefs(); renderPriceAndCalc(); });
+  $(elId).addEventListener('input', () => {
+    if(elId.startsWith('pos')){
+      trackedFrom=Math.ceil(Date.now()/F)*F;
+      if(elId==='posDir'||elId==='posEntry')$('posBest').value='';
+    }
+    if(elId==='riskInput')document.querySelectorAll('#riskPills .pill').forEach(b=>b.classList.toggle('active',b.dataset.r===$('riskInput').value));
+    savePrefs();renderPriceAndCalc();
+  });
   $(elId).addEventListener('change', () => { savePrefs(); renderPriceAndCalc(); });
 });
 
@@ -746,6 +769,7 @@ $('refreshBtn').onclick=()=>{refreshRecentBars();refreshTicker();cloud()};
 $('fillPosBtn').onclick=()=>{
   const o=currentOrder();
   if(!o)return;
+  trackedFrom=Math.ceil(Date.now()/F)*F;
   $('posDir').value=String(o.dir);$('posEntry').value=o.entry.toFixed(2);
   $('posD').value=o.slD.toFixed(3);$('posBest').value=o.entry.toFixed(2);
   savePrefs();renderPriceAndCalc();
