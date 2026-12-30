@@ -1,44 +1,44 @@
 {
-  "updatedAt": "2026-12-30T13:32:41.335777+00:00",
-  "weekAsOf": "2026-12-21",
+  "updatedAt": "2026-12-30T21:28:34.818985+00:00",
+  "weekAsOf": "2026-12-27",
   "regime": "空头高压防御 (0.0% 趋势仓位)",
   "macroMult": 0.0,
   "midweekBreaker": true,
   "spx": {
-    "weekly": 7393.4,
-    "daily": 7393.4,
-    "wma40": 7440.04,
-    "wma60": 7227.89,
-    "dev40Pct": -0.63,
-    "dev60Pct": 2.29
+    "weekly": 7430.93,
+    "daily": 7331.44,
+    "wma40": 7414.42,
+    "wma60": 7216.82,
+    "dev40Pct": 0.22,
+    "dev60Pct": 2.97
   },
   "nasdaq": {
-    "ixicWeekly": 24936.33,
-    "ixicDaily": 24936.33,
-    "ixicWma60": 24633.02,
-    "ixicDev60Pct": 1.23,
-    "ndxWeekly": 27755.77,
-    "ndxWma40": 28516.77,
-    "ndxDev40Pct": -2.67
+    "ixicWeekly": 25187.15,
+    "ixicDaily": 24729.82,
+    "ixicWma60": 24600.82,
+    "ixicDev60Pct": 2.38,
+    "ndxWeekly": 28003.51,
+    "ndxWma40": 28401.2,
+    "ndxDev40Pct": -1.4
   },
   "dxy": {
-    "weekly": 106.81,
-    "daily": 106.97,
-    "wma20": 102.54,
-    "wma60": 100.3,
-    "mom26wPct": 5.9,
-    "liveMom26wPct": 5.95,
-    "dxyMult": 0.53,
-    "liqDualMult": 0.38
+    "weekly": 106.06,
+    "daily": 106.99,
+    "wma20": 102.18,
+    "wma60": 100.18,
+    "mom26wPct": 4.64,
+    "liveMom26wPct": 6.08,
+    "dxyMult": 0.84,
+    "liqDualMult": 0.69
   },
   "stablecoin": {
-    "mcapB": 278.67,
+    "mcapB": 278.68,
     "mom13wPct": -7.98,
     "asOf": "2026-12-30"
   },
   "btc": {
     "weekly": 49282.2,
-    "live": 48644.0,
+    "live": 48716.2,
     "wma40": 69713.3,
     "high13w": 87395.7,
     "dev40Pct": -29.31,
