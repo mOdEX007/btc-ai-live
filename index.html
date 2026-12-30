@@ -128,7 +128,7 @@
     <div class="tools">
       <button class="btn on" id="snow">❄ <span>飘雪 · 轻</span></button>
       <button class="btn" id="color">◐ 极夜紫</button>
-      <button class="btn" id="wall">✧ 涂鸦</button>
+      <button class="btn" id="wall">◆ 涂鸦</button>
       <button class="btn on" id="soundBtn">🔔 声音提醒 · 开</button>
       <button class="btn" id="testBeepBtn">试听提示音</button>
       <button class="btn" id="refreshBtn">↻ 刷新永续数据</button>
@@ -162,13 +162,8 @@
       <div class="muted mono" id="formingLine">本根进行中预估：--</div>
     </div>
   </section>
-  <section id="riskLab" class="box" aria-label="三指数共振与历史推演">三指数共振 · 正在读取周线和回测结果…</section>
-  <script defer src="./risk.js?v=1"></script>
-  <details class="box" id="btcComparison">
-    <summary style="cursor:pointer;color:var(--b)">独立对照 · BTC 三日回调与四市场趋势</summary>
-    <section id="macroPanel" style="margin-top:12px">四市场趋势 · 读取中…</section>
-  </details>
-  <script defer src="./macro.js?v=1"></script>
+  <details open class="box" style="padding:12px 14px">
+    <summary style="cursor:pointer;font-weight:700;color:var(--gold);font-size:14px;display:flex;justify-content:space-between;align-items:center"><span>🧭 四资产周线宏观共振与 BTC 策略 · 场景推演沙盒（点击可收起）</span><span class="muted" style="font-weight:400">静态研究样例</span></summary>
   <section id="weeklyStrategy" class="box" aria-label="场景推演" style="min-width:0">
     <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
       <span class="muted" style="line-height:1.6">2026 年 12 月静态场景 · 原稿数据未经独立验证 · 不接入实时行情或 OF1 账户</span>
@@ -186,6 +181,14 @@
       })();
     </script>
   </section>
+  </details>
+  <section id="riskLab" class="box" aria-label="三指数共振与历史推演">三指数共振 · 正在读取周线和回测结果…</section>
+  <script defer src="./risk.js?v=1"></script>
+  <details class="box" id="btcComparison">
+    <summary style="cursor:pointer;color:var(--b)">独立对照 · BTC 三日回调与四市场趋势</summary>
+    <section id="macroPanel" style="margin-top:12px">四市场趋势 · 读取中…</section>
+  </details>
+  <script defer src="./macro.js?v=1"></script>
 
   <section class="box">
     <div class="sim-head">
@@ -347,7 +350,7 @@
     </div>
   </section>
 
-  <footer class="muted" style="text-align:center;padding:4px 0">
+  <footer class="muted" style="text-align:center;background:var(--plate);border:1px solid var(--line);border-radius:12px;padding:8px 14px;backdrop-filter:blur(8px)">
     浏览器直连币安 USD-M 永续 · 仅模拟。页面关闭后停止本机提醒，重开后补齐历史。本机快照可导出，清除浏览器数据会删除本机副本。<br>
     回撤按持仓期间可观察的标记价估算。未收盘退出为暂估。分钟内价格先后顺序未知，锁盈仍可能回吐。遇跳空，损失可能超过预算。<br>
     强平采用示例维持保证金档位，未读取个人账户档位，未计强平附加费。同一分钟同时触及强平与止损时，优先按估算强平处理。
@@ -893,7 +896,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){health();
   function label(){document.querySelector('#snow span').textContent=['飘雪 · 关','飘雪 · 轻','飘雪 · 大'][mode]}
   document.querySelector('#snow').onclick=()=>{mode=(mode+1)%3;label();if(!mode){cancelAnimationFrame(raf);ctx.clearRect(0,0,w,h)}if(mode===1)requestAnimationFrame(frame)};
   document.querySelector('#color').onclick=e=>{e.target.textContent=document.body.classList.toggle('ice')?'◐ 冰川青':'◐ 极夜紫'};
-  document.querySelector('#wall').onclick=e=>{const p=document.querySelector('#pattern');p.hidden=!p.hidden;e.target.textContent=p.hidden?'✧ 纯色':'✧ 涂鸦'};
+  document.querySelector('#wall').onclick=e=>{const p=document.querySelector('#pattern');p.hidden=!p.hidden;e.target.textContent=p.hidden?'◆ 纯色':'◆ 涂鸦'};
   const key='btc-snow-v2';
   try{
     const pref=JSON.parse(localStorage.getItem(key)||'{}');
