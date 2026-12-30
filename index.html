@@ -88,6 +88,20 @@
   [hidden]{display:none!important}.btn:disabled{opacity:.5;cursor:default}
   details summary{cursor:pointer;color:var(--b)}
   @media(max-width:640px){.form-row{grid-template-columns:1fr 1fr!important}.hero,.grid2{grid-template-columns:minmax(0,1fr)}.btn{padding:7px 9px}.cond{flex-wrap:wrap}.price{font-size:29px}.sim-amt{font-size:21px}}
+
+  .factors{table-layout:fixed;font-size:13px}
+  .factors th,.factors td{text-align:center;padding:8px 1px;border-color:var(--line);background:none;position:static;white-space:normal}
+  .factors th:first-child{width:32%;text-align:left;color:inherit;font-weight:500}
+  .factors thead th:nth-child(2){width:32%}
+  .factors td:nth-child(2){font-variant-numeric:tabular-nums;font-weight:650}
+  .factors small{display:block;color:var(--dim);font-size:11px;margin-top:3px;font-weight:400}
+  .factors .passL,#scoreL{color:var(--ok)}
+  .factors .passS,#scoreS{color:var(--bad)}
+  .factors .miss{color:var(--dim)}
+  .factors tfoot td{font-weight:700}
+  .factors i{display:block;height:4px;border-radius:3px;margin:5px auto 0;width:78%;background:linear-gradient(90deg,currentColor var(--pct),#ffffff1c var(--pct));mask:linear-gradient(90deg,#000 93%,transparent 93%) 0 0/33.333% 100%}
+  #factorNote{margin:7px 0;color:var(--b)}
+  @media(max-width:520px){.factors{font-size:12px}.factors small{font-size:10px}.factors th:first-child{width:34%}}
 </style>
 </head>
 <body>
@@ -198,17 +212,19 @@
   <div class="grid2">
     <section class="box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
-        <strong style="font-size:15px;color:var(--a)">OF1 永续四因子（已收盘 5m K 线）</strong>
+        <strong style="font-size:15px;color:var(--a)">OF1 永续 · 多空条件</strong>
         <span class="muted mono" id="barTime">--</span>
       </div>
-      <div class="cond">
-        <span>1. 大趋势 5m EMA1440 / EMA5760</span>
-        <span id="cTrend" class="mono">--</span>
-      </div>
-      <div class="cond">
-        <span>2. 4h 主动买盘占比（&gt;56% 多 / &lt;44% 空）</span>
-        <span id="cTbr" class="mono">--</span>
-      </div>
+      <table class="factors" aria-label="OF1 多空开仓条件">
+        <thead><tr><th>入场条件</th><th>当前值</th><th style="color:var(--ok)">做多</th><th style="color:var(--bad)">做空</th></tr></thead>
+        <tbody>
+          <tr><th>大趋势<small>EMA 1440 / 5760</small></th><td id="cTrend">--</td><td id="trendL">--</td><td id="trendS">--</td></tr>
+          <tr><th>4h 主动买盘<small>多 &gt;56% · 空 &lt;44%</small></th><td id="cTbr">--</td><td id="buyL">--</td><td id="buyS">--</td></tr>
+          <tr><th>4h 涨跌幅<small>多 &gt;+1% · 空 &lt;−1%</small></th><td id="cRet">--</td><td id="retL">--</td><td id="retS">--</td></tr>
+        </tbody>
+        <tfoot><tr><th colspan="2">同向条件进度</th><td id="scoreL">--</td><td id="scoreS">--</td></tr></tfoot>
+      </table>
+      <div id="factorNote" class="muted" aria-live="polite">等待收盘数据</div>
       <div class="bar-wrap" aria-label="4h 主动买盘占比刻度">
         <div class="bar-fill" id="tbrBar" style="width:50%"></div>
         <div class="bar-mark" style="left:44%" title="44% 做空阈值"></div>
@@ -221,11 +237,7 @@
         <span>100%</span>
       </div>
       <div class="cond">
-        <span>3. 4h 涨跌幅（&gt;+1% 多 / &lt;-1% 空）</span>
-        <span id="cRet" class="mono">--</span>
-      </div>
-      <div class="cond">
-        <span>4. 24h 波动率止损幅度 volSlPct（下限 0.8%）</span>
+        <span>风控 · 24h 波动率止损（下限 0.8%）</span>
         <span id="cVol" class="mono">--</span>
       </div>
       <div class="cond">
@@ -385,6 +397,7 @@ function health(){
   $('exportBook').disabled=!valid;
   if(why){
     if(ALARM_ACTIVE)stopAlarm();
+    $('factorNote').textContent='数据待核验 · 暂停判断';
     $('sigText').textContent='⏸ 暂停判断';
     $('sigSub').textContent='等待完整行情和资金费';
     $('sigBanner').className='sig-banner';
@@ -552,6 +565,43 @@ function renderSimSection(){
     </tr>`).join('')
     : '<tr><td colspan="10" style="text-align:center;color:#64748b">该时段内暂无已平仓交易（如有持仓见上方卡片）</td></tr>';
 }
+function renderFactors(s,end,decision){
+  $('barTime').textContent='5m 收盘 · '+fmtCnTime(end)+' 北京时间';
+  const delta=s.ema5/s.ema20-1;
+  const direction=s.bull?'多头':s.bear?'空头':'中性';
+  $('cTrend').innerHTML=direction+' '+fmtPct(delta)+'<small>'+Math.round(s.ema5)+' / '+Math.round(s.ema20)+'</small>';
+  const hasBuy=Number.isFinite(s.tbr4);
+  const pct=(v,target)=>{
+    const plain=fmtPct(v).replace(/^\+/,'');
+    return Math.abs(v)!==target&&Math.abs(parseFloat(plain))===Math.round(target*100)?fmtPct(v,5):fmtPct(v);
+  };
+  $('cTbr').textContent=hasBuy?pct(s.tbr4,s.tbr4 > .5 ? .56 : .44).replace(/^\+/,''):'暂无成交';
+  $('cRet').textContent=pct(s.ret4,.01);
+  $('tbrBar').style.width=(hasBuy?s.tbr4*100:0)+'%';
+  const rows=[
+    ['trend',s.bull,s.bear],
+    ['buy',hasBuy&&s.tbr4>.56,hasBuy&&s.tbr4<.44],
+    ['ret',s.ret4>.01,s.ret4<-.01]
+  ];
+  for(const [key,idx] of [['L',1],['S',2]]){
+    let count=0;
+    for(const row of rows){
+      const el=$(row[0]+key),pass=row[idx];
+      if(pass)count++;
+      el.className=pass?'pass'+key:'miss';
+      el.textContent=pass?'✓ 达标':row[0]==='buy'&&!hasBuy?'无数据':'未达';
+    }
+    $('score'+key).innerHTML=count+'/3<i style="--pct:'+count*100/3+'%"></i>';
+  }
+  const idx=s.bull?1:2;
+  const why=[];
+  if(!s.bull&&!s.bear)why.push('均线持平，方向未定');
+  else{
+    if(!rows[2][idx])why.push(rows[2][3-idx]?'涨跌幅仅达做'+(s.bull?'空':'多')+'门槛':'涨跌幅未达标');
+    if(!rows[1][idx])why.push(!hasBuy?'缺少成交量':rows[1][3-idx]?'买盘方向相反':'买盘占比未达标');
+  }
+  $('factorNote').textContent=decision+' · '+direction+'趋势，'+(why.join('，')||'同向三项达标')+'。';
+}
 function recomputeAndRender() {
   if (CLOSED_BARS.length < 289) return;
   LAST_SIGNAL = computeSignal(CLOSED_BARS);
@@ -581,17 +631,7 @@ function recomputeAndRender() {
     $('formingLine').textContent = `本根进行中：${fTxt} · 主动买盘 ${(formingSig.tbr4 * 100).toFixed(2)}% · 4h ${fmtPct(formingSig.ret4)}`;
   }
 
-  const emaDiff = (s.ema5 / s.ema20 - 1) * 100;
-  $('cTrend').innerHTML = `<span style="color:${s.bull ? 'var(--ok)' : 'var(--bad)'}">${s.bull ? '多头' : s.bear?'空头':'中性'}</span> ${Math.round(s.ema5)} / ${Math.round(s.ema20)} (${emaDiff > 0 ? '+' : ''}${emaDiff.toFixed(2)}%)`;
-
-  const tbrPct = s.tbr4 != null ? s.tbr4 * 100 : 50;
-  const tbrOk = (s.bull && s.tbr4 > .56) || (s.bear && s.tbr4!=null && s.tbr4 < .44);
-  $('cTbr').innerHTML = `<span style="color:${tbrOk ? (s.bull ? 'var(--ok)' : 'var(--bad)') : '#fff'}">${tbrPct.toFixed(2)}%</span> ${tbrOk ? '<span class="tag ' + (s.bull ? 'long' : 'short') + '">达标</span>' : '<span class="tag watch">未达</span>'}`;
-  $('tbrBar').style.width = Math.max(2, Math.min(98, tbrPct)) + '%';
-
-  const retOk = (s.bull && s.ret4 > 0.01) || (s.bear && s.ret4 < -0.01);
-  $('cRet').innerHTML = `<span style="color:${retOk ? (s.bull ? 'var(--ok)' : 'var(--bad)') : '#fff'}">${fmtPct(s.ret4)}</span> ${retOk ? '<span class="tag ' + (s.bull ? 'long' : 'short') + '">达标</span>' : '<span class="tag watch">未达</span>'}`;
-
+  renderFactors(s,closedEnd,$('sigText').textContent);
   $('cVol').textContent = `${(s.volSlPct * 100).toFixed(2)}%（1R ≈ $${(s.price * s.volSlPct).toFixed(1)}）`;
   $('cHt').innerHTML = `${Math.round(s.hh24)} / ${Math.round(s.ll24)} ` + (s.breakSig === 1 ? '<span class="tag long">突破做多</span>' : s.breakSig === -1 ? '<span class="tag short">跌破做空</span>' : '<span class="tag watch">区间内</span>');
 
