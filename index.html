@@ -101,7 +101,7 @@
       <button class="btn on" id="snow">❄ <span>飘雪 · 轻</span></button>
       <button class="btn" id="color">◐ 极夜紫</button>
       <button class="btn" id="wall">✧ 涂鸦</button>
-      <button class="btn" id="soundBtn">🔔 声音提醒 · 关</button>
+      <button class="btn on" id="soundBtn">🔔 声音提醒 · 开</button>
       <button class="btn" id="testBeepBtn">试听提示音</button>
       <button class="btn" id="refreshBtn">↻ 刷新永续数据</button>
       <a class="btn on" href="./spot.html">📊 现货四账户 ›</a>
@@ -313,7 +313,7 @@ let LAST_SIGNAL = null;
 let SIM_RANGE = '30d';
 let SIM_ACC = 'OF5';
 let SIM_RESULTS = null;
-let SOUND_ON = false;
+let SOUND_ON = true;
 let LAST_ALERT_EDGE = 0;
 let LOADING = false;
 
@@ -586,7 +586,7 @@ function showError(e) {
 
 function hideError() { $('errBox').style.display = 'none'; }
 
-let ALARM_TIMER = null; let ALARM_ACTIVE = false; const ALERT_AUDIO = new Audio('./minion_signal.mp3'); ALERT_AUDIO.preload = 'auto'; ALERT_AUDIO.volume = 1.0; function playOnce() { try { ALERT_AUDIO.currentTime = 0; const pr = ALERT_AUDIO.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => {}); } catch {} } function updateSoundBtn() { const btn = $('soundBtn'); if (ALARM_ACTIVE) { btn.textContent = '🔕 停止响铃（有信号！）'; btn.className = 'btn short'; } else { btn.textContent = SOUND_ON ? '🔔 声音提醒 · 开' : '🔔 声音提醒 · 关'; btn.className = SOUND_ON ? 'btn on' : 'btn'; } } function startAlarm() { if (ALARM_ACTIVE) return; ALARM_ACTIVE = true; updateSoundBtn(); playOnce(); ALARM_TIMER = setInterval(() => { if (!ALARM_ACTIVE) return; playOnce(); }, 3200); } function stopAlarm() { ALARM_ACTIVE = false; if (ALARM_TIMER) { clearInterval(ALARM_TIMER); ALARM_TIMER = null; } try { ALERT_AUDIO.pause(); ALERT_AUDIO.currentTime = 0; } catch {} updateSoundBtn(); } function playChime() { playOnce(); }
+let ALARM_TIMER = null; let ALARM_ACTIVE = false; const ALERT_AUDIO = new Audio('./minion_signal.mp3'); ALERT_AUDIO.preload = 'auto'; ALERT_AUDIO.volume = 1.0; document.addEventListener('pointerdown', () => { try { ALERT_AUDIO.muted = true; const p = ALERT_AUDIO.play(); if (p && p.then) p.then(() => { ALERT_AUDIO.pause(); ALERT_AUDIO.currentTime = 0; ALERT_AUDIO.muted = false; }).catch(() => { ALERT_AUDIO.muted = false; }); } catch {} }, { once: true }); function playOnce() { try { ALERT_AUDIO.currentTime = 0; const pr = ALERT_AUDIO.play(); if (pr && typeof pr.catch === 'function') pr.catch(() => {}); } catch {} } function updateSoundBtn() { const btn = $('soundBtn'); if (ALARM_ACTIVE) { btn.textContent = '🔕 停止响铃（有信号！）'; btn.className = 'btn short'; } else { btn.textContent = SOUND_ON ? '🔔 声音提醒 · 开' : '🔔 声音提醒 · 关'; btn.className = SOUND_ON ? 'btn on' : 'btn'; } } function startAlarm() { if (ALARM_ACTIVE) return; ALARM_ACTIVE = true; updateSoundBtn(); playOnce(); ALARM_TIMER = setInterval(() => { if (!ALARM_ACTIVE) return; playOnce(); }, 3200); } function stopAlarm() { ALARM_ACTIVE = false; if (ALARM_TIMER) { clearInterval(ALARM_TIMER); ALARM_TIMER = null; } try { ALERT_AUDIO.pause(); ALERT_AUDIO.currentTime = 0; } catch {} updateSoundBtn(); } function playChime() { playOnce(); }
 
 async function loadInitialHistory() {
   if (LOADING) return;
@@ -981,7 +981,7 @@ setInterval(refreshRecentBars, 15000);
     if(m)document.querySelector('#pattern').style.backgroundImage=m[0];
   }).catch(()=>{});
   const canvas=document.querySelector('#flakes'),ctx=canvas.getContext('2d');
-  let mode=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1,particles=[],w,h,last=0,raf;
+  let mode=1,particles=[],w,h,last=0,raf;
   function resize(){
     w=innerWidth;h=innerHeight;
     const d=Math.min(2,devicePixelRatio||1);
@@ -1014,7 +1014,7 @@ setInterval(refreshRecentBars, 15000);
   document.querySelector('#snow').onclick=()=>{mode=(mode+1)%3;label();if(!mode){cancelAnimationFrame(raf);ctx.clearRect(0,0,w,h)}if(mode===1)requestAnimationFrame(frame)};
   document.querySelector('#color').onclick=e=>{e.target.textContent=document.body.classList.toggle('ice')?'◐ 冰川青':'◐ 极夜紫'};
   document.querySelector('#wall').onclick=e=>{const p=document.querySelector('#pattern');p.hidden=!p.hidden;e.target.textContent=p.hidden?'✧ 纯色':'✧ 涂鸦'};
-  const key='btc-snow-v1';
+  const key='btc-snow-v2';
   try{
     const pref=JSON.parse(localStorage.getItem(key)||'{}');
     if([0,1,2].includes(pref.mode))mode=pref.mode;
