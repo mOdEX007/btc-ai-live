@@ -1053,6 +1053,11 @@
           if (changed) el.textContent = txt;
         }
       });
+      document.querySelectorAll('div,p,span').forEach(el => {
+        if (el.children.length > 0 && el.innerHTML.includes('需周线收复 69,394')) {
+          el.innerHTML = el.innerHTML.replace('需周线收复 69,394 并突破13周前高', `需周线收复 ${fmtNum(m.btc.wma40, 0)} 并突破13周前高 ${fmtNum(m.btc.high13w, 0)}`);
+        }
+      });
       updateDashboard();
       updateFrictionStress();
     } catch (e) { console.error('syncLiveWeekly failed:', e); }
