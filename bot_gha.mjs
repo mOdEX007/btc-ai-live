@@ -255,7 +255,9 @@ async function run(){
   if(mode==='scheduled'&&raw.cloudActive!==true){console.log('等待手动 activate，未写入账本');return}
   const s=migrate(raw,Date.now());
   const requested=process.env.BTC_MARKET==='perpetual'||process.argv[3]==='perpetual';
-  configure(s,requested,Date.now());
+  const waiting=requested&&s.config.source===SPOT&&Object.keys(s.positions).length>0;
+  if(waiting)console.warn('::warning::持仓期间继续维护现货止损，暂不切换');
+  configure(s,requested&&!waiting,Date.now());
   if(s.lastRunAt)assert(Date.parse(s.lastRunAt)<=Date.now(),'时钟倒退');
   s.revision=(s.revision||0)+1;
   if(fs.existsSync('.rates'))reconcile(s,JSON.parse(fs.readFileSync('.rates','utf8')));
@@ -270,6 +272,9 @@ async function run(){
     }
     reconcile(s,rates);
   }
+  // Finish the old feed's positions before switching. A verified perpetual
+  // snapshot is mandatory before any new feed state is committed.
+  const shared=futures ? await (await import('./perp-cloud.cjs')).default.snapshot(s.perpBook) : null;
   const begin=boundary(Date.now());
   let a;
   if(s.cache?.length===289 && s.cache.at(-1).t<begin){
@@ -290,12 +295,33 @@ async function run(){
     return;
   }
   s.cloudActive=true;
-  const notes=processScan(s,a,minutes,now,Number(ticker.price));
+  const legacyNotes=processScan(s,a,minutes,now,Number(ticker.price));
+  let notes=legacyNotes;
+  if(shared){
+    assert(shared.book.edge===Math.floor(now/F)*F,'永续快照跨线，保留原账本');
+    s.perpBook=shared.book;
+    notes=shared.notes;
+  }
   reconcile(s,rates);
   const first=a.length-289;
   s.cache=a.slice(first);
   for(const n of [1440,5760]){
     s.cache[0]['e'+n]=a.slice(1,first+1).reduce((e,x)=>e+2*(x.c-e)/(n+1),a[0]['e'+n]??a[0].c);
+  }
+  if(!futures&&(!s.perpCheck||now-s.perpCheck.at>=DAY)){
+    // Bounded diagnostic only. Never choose a feed from a connectivity check.
+    let result='暂不可用';
+    try{
+      const r=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=5m&limit=2',
+        {redirect:'error',signal:AbortSignal.timeout(4000)});
+      if(!r.ok)result='HTTP '+r.status;
+      else{
+        const a=await r.json();
+        if(a.length===2&&+a[0][4]>0&&Math.abs(now-a[1][0])<F)result='5m 可达，待全量核验';
+      }
+    }catch{}
+    s.perpCheck={at:now,result};
+    console.log('USD-M diagnostic',result);
   }
   migrate(s,now);
   fs.writeFileSync('state.json.tmp',JSON.stringify(s,null,2)+'\n');
@@ -307,7 +333,7 @@ async function notify(){
   const env=process.env,ch=env.WECHAT_CHANNEL||'serverchan';
   for(const ev of JSON.parse(fs.readFileSync('.of5-events','utf8'))){
     if(ev.account!=='OF5')continue;
-    const title='【BTCUSDT 模拟】OF1 5% · '+(JSON.parse(fs.readFileSync('state.json')).config.source===PERP?'永续':'现货')+' · 15m · 逐仓5倍',content=ev.msg+'（UTC，补检可延迟，资金费先估后校）';
+    const title='【BTCUSDT 模拟】OF1 5% · '+(JSON.parse(fs.readFileSync('state.json')).config.source===PERP?'永续':'现货')+' · 15m · 逐仓5倍',content=ev.msg+(ev.msg.startsWith('网页成立以来 A')?'（UTC · 永续网页重放 · 资金费按历史标记价）':'（UTC · 旧云端账本 · 与永续网页独立，资金费先估后校）');
     let url,body;
     if(ch==='serverchan'&&env.SERVERCHAN_SENDKEY){
       url='https://sctapi.ftqq.com/'+encodeURIComponent(env.SERVERCHAN_SENDKEY)+'.send';body={title,desp:content};
@@ -353,4 +379,3 @@ export async function catchUp(s,a,begin,clock=Date.now,read=bars,request=get){
   }
   throw Error('连续跨分钟未能同步，保留原账本');
 }
-
