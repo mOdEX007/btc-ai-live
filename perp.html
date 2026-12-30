@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BTCUSDT 永续实时看盘 · OF1 人肉助手</title>
+<style>
+  :root{--a:#bca4ff;--b:#73e6ff;--gold:#ffd083;--ink:#090818;--plate:rgba(16,16,38,.88);--line:#c8bdff29;--dim:#bbbcd8;--g:115,67,216;--ok:#34d399;--bad:#fb7185}
+  *{box-sizing:border-box}
+  body{margin:0;padding:0 0 40px;background:var(--ink);color:#f5f5ff;font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;min-height:100vh}
+  #sky{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 18% 0%,rgba(var(--g),.35),transparent 52%),radial-gradient(ellipse at 88% 70%,#1966a22e,transparent 58%)}
+  .wrap{position:relative;width:min(94%,1100px);margin:18px auto 0;display:flex;flex-direction:column;gap:12px}
+  .hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand h1{font-size:19px;margin:0;line-height:1.3}
+  .brand small{display:block;font:600 10px Arial;letter-spacing:2px;color:var(--b)}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .btn,a.btn{border-radius:22px;border:1px solid var(--line);background:#101223ed;padding:7px 13px;color:#f5f2ff;cursor:pointer;font-size:12px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,transform .15s}
+  .btn:hover,a.btn:hover{border-color:var(--a)}
+  .btn.on{background:linear-gradient(120deg,rgba(var(--g),.9),#2d6296);border-color:#c5c1ff69}
+  .box{background:linear-gradient(135deg,#c7bdff08,transparent 55%),var(--plate);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(9px);box-shadow:0 7px 22px #0003,inset 0 1px #ffffff09;padding:16px 18px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+  .muted{color:var(--dim);font-size:12px}
+  .tag{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap}
+  .long{background:rgba(16,185,129,.18);color:var(--ok);border:1px solid rgba(16,185,129,.42)}
+  .short{background:rgba(244,63,94,.18);color:var(--bad);border:1px solid rgba(244,63,94,.42)}
+  .watch{background:rgba(115,230,255,.12);color:var(--b);border:1px solid rgba(115,230,255,.35)}
+  .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:center;background:linear-gradient(108deg,rgba(var(--g),.24),transparent 78%),var(--plate)}
+  .price{font-size:clamp(30px,4vw,42px);font-weight:800;letter-spacing:-1px;margin:4px 0}
+  .sig-banner{border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:#0c0f22b8;display:flex;flex-direction:column;gap:8px}
+  .sig-banner.sig-long{border-color:rgba(52,211,153,.55);background:linear-gradient(135deg,rgba(16,185,129,.22),#0c0f22d0)}
+  .sig-banner.sig-short{border-color:rgba(251,113,133,.55);background:linear-gradient(135deg,rgba(244,63,94,.22),#0c0f22d0)}
+  .sig-title{font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .cell{background:#0d1024;border:1px solid #ffffff12;border-radius:11px;padding:10px 12px}
+  .cell .lbl{font-size:11px;color:var(--dim);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .cell .val{font-size:15px;font-weight:700;color:#fff}
+  .cond{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #b9b6ee18;font-size:13px}
+  .cond:last-child{border-bottom:none}
+  .bar-wrap{position:relative;height:10px;border-radius:99px;background:#1a1e38;overflow:hidden;margin:8px 0 4px}
+  .bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#fb7185,#bca4ff,#34d399);transition:width .25s}
+  .bar-mark{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+  .form-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+  .field label{display:block;font-size:11px;color:var(--dim);margin-bottom:4px}
+  .field input,.field select{width:100%;background:#0c0f22;border:1px solid #c8bdff36;border-radius:10px;color:#fff;padding:8px 10px;font-size:13px;font-family:inherit;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--b)}
+  .pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .pill{border:1px solid var(--line);background:#0f1329;color:var(--dim);border-radius:8px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer}
+  .pill.active{background:rgba(115,230,255,.18);border-color:var(--b);color:#fff}
+  .err-box{border:1px solid rgba(251,113,133,.5);background:rgba(244,63,94,.12);color:#fecdd3;border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.65;display:none}
+  .prog{height:4px;border-radius:99px;background:#1b203a;overflow:hidden;margin-top:6px}
+  .prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .2s}
+  @media(max-width:860px){.hero,.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.form-row{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.form-row{grid-template-columns:1fr}.wrap{width:94%}.box{padding:14px}}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<div class="wrap">
+  <header class="hdr">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#73e6ff"/><stop offset="1" stop-color="#bca4ff"/></linearGradient>
+          <linearGradient id="pgold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe099"/><stop offset="1" stop-color="#ff8c24"/></linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="22" fill="#11132b" stroke="url(#pg)" stroke-width="2"/>
+        <circle cx="24" cy="24" r="14" fill="none" stroke="#73e6ff44" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <path d="M14 27 L20 20 L25 24 L33 15" fill="none" stroke="url(#pgold)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="33" cy="15" r="3" fill="#34d399"/>
+        <path d="M17 33 H31" stroke="#bca4ff88" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <small>BINANCE USD-M PERPETUAL · DIRECT</small>
+        <h1>BTCUSDT 永续实时看盘</h1>
+      </div>
+    </div>
+    <div class="tools">
+      <a class="btn" href="./index.html">← 返回四账户</a>
+      <button class="btn" id="soundBtn">🔔 声音提醒 · 关</button>
+      <button class="btn" id="testBeepBtn">试听提示音</button>
+      <button class="btn on" id="refreshBtn">↻ 刷新永续数据</button>
+    </div>
+  </header>
+
+  <div id="errBox" class="err-box"></div>
+
+  <section class="box hero">
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="muted">BTCUSDT 永续最新价</span>
+        <span class="tag watch" id="connBadge">正在加载 24,000 根 5m K 线...</span>
+      </div>
+      <div class="price mono" id="livePrice">--</div>
+      <div class="muted mono" id="metaLine">标记价 -- · 资金费率 -- · 更新时间 --</div>
+      <div class="prog" id="progWrap"><i id="progBar"></i></div>
+    </div>
+    <div class="sig-banner" id="sigBanner">
+      <div class="sig-title">
+        <span id="sigText">正在计算 OF1 永续信号...</span>
+        <span class="tag watch mono" id="quarterClock">距整刻 --:--</span>
+      </div>
+      <div class="muted" id="sigSub">浏览器直连 fapi.binance.com · 与原版回测 100% 同口径</div>
+      <div class="muted mono" id="formingLine">本根进行中预估：--</div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+        <strong style="font-size:15px;color:var(--a)">OF1 永续四因子（已收盘 5m K 线）</strong>
+        <span class="muted mono" id="barTime">--</span>
+      </div>
+      <div class="cond">
+        <span>1. 大趋势 5m EMA1440 / EMA5760</span>
+        <span id="cTrend" class="mono">--</span>
+      </div>
+      <div class="cond">
+        <span>2. 4h 主动买盘占比（&gt;56% 多 / &lt;44% 空）</span>
+        <span id="cTbr" class="mono">--</span>
+      </div>
+      <div class="bar-wrap" aria-label="4h 主动买盘占比刻度">
+        <div class="bar-fill" id="tbrBar" style="width:50%"></div>
+        <div class="bar-mark" style="left:44%" title="44% 做空阈值"></div>
+        <div class="bar-mark" style="left:56%" title="56% 做多阈值"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:6px" class="mono">
+        <span>0%</span><span>44% 空</span><span>50%</span><span>56% 多</span><span>100%</span>
+      </div>
+      <div class="cond">
+        <span>3. 4h 涨跌幅（&gt;+1% 多 / &lt;-1% 空）</span>
+        <span id="cRet" class="mono">--</span>
+      </div>
+      <div class="cond">
+        <span>4. 24h 波动率止损幅度 volSlPct（下限 0.8%）</span>
+        <span id="cVol" class="mono">--</span>
+      </div>
+      <div class="cond">
+        <span>附：HT1 前 24h 最高 / 最低突破参考</span>
+        <span id="cHt" class="mono">--</span>
+      </div>
+    </section>
+
+    <section class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+        <strong style="font-size:15px;color:var(--gold)">人肉下单仓位 &amp; 止损计算器</strong>
+        <span class="muted">逐仓 5× · 自动封顶 4.95×</span>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="eqInput">账户净值 (USDT)</label>
+          <input id="eqInput" type="number" min="10" step="100" value="10000" />
+        </div>
+        <div class="field">
+          <label for="riskInput">单笔风险 (%)</label>
+          <input id="riskInput" type="number" min="0.2" max="10" step="0.5" value="2" />
+          <div class="pills" id="riskPills">
+            <button type="button" class="pill" data-r="1">1%</button>
+            <button type="button" class="pill active" data-r="2">2%</button>
+            <button type="button" class="pill" data-r="3">3%</button>
+            <button type="button" class="pill" data-r="5">5%</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="dirSelect">计算方向</label>
+          <select id="dirSelect">
+            <option value="auto">跟随实时趋势</option>
+            <option value="1">模拟做多 LONG</option>
+            <option value="-1">模拟做空 SHORT</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid4" id="calcGrid">
+        <div class="cell"><div class="lbl">建议下单数量</div><div class="val mono" id="oQty">--</div></div>
+        <div class="cell"><div class="lbl">初始止损价 (1R)</div><div class="val mono" style="color:var(--gold)" id="oStop">--</div></div>
+        <div class="cell"><div class="lbl">逐仓保证金 / 杠杆</div><div class="val mono" id="oMargin">--</div></div>
+        <div class="cell"><div class="lbl">预估强平价 (LIQ)</div><div class="val mono" style="color:var(--bad)" id="oLiq">--</div></div>
+        <div class="cell"><div class="lbl">OFC 2R 锁盈触发</div><div class="val mono" style="color:var(--ok)" id="o2r">--</div></div>
+        <div class="cell"><div class="lbl">锁盈保底止损 (+1R)</div><div class="val mono" style="color:var(--b)" id="o1r">--</div></div>
+        <div class="cell"><div class="lbl">单笔风险金额 (1R)</div><div class="val mono" id="oRiskUsd">--</div></div>
+        <div class="cell"><div class="lbl">名义持仓价值</div><div class="val mono" id="oNotional">--</div></div>
+      </div>
+      <div class="muted" id="capNote" style="margin-top:8px">提示：开仓后请立即在币安挂条件止损单，平仓后强制冷却 2 小时。</div>
+    </section>
+  </div>
+
+  <section class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <strong style="font-size:15px;color:var(--b)">我的持仓移动止盈跟踪器（可选）</strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="fillPosBtn">按当前价一键填入</button>
+        <button class="btn" id="clearPosBtn">清空持仓</button>
+      </div>
+    </div>
+    <div class="form-row" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="field">
+        <label for="posDir">持仓方向</label>
+        <select id="posDir"><option value="0">当前空仓</option><option value="1">持多 LONG</option><option value="-1">持空 SHORT</option></select>
+      </div>
+      <div class="field">
+        <label for="posEntry">实际开仓价 ($)</label>
+        <input id="posEntry" type="number" step="0.1" placeholder="例如 95000" />
+      </div>
+      <div class="field">
+        <label for="posD">开仓止损距 D ($)</label>
+        <input id="posD" type="number" step="0.1" placeholder="开仓时 1R 价差" />
+      </div>
+      <div class="field">
+        <label for="posBest">持仓极值（多最高 / 空最低）</label>
+        <input id="posBest" type="number" step="0.1" placeholder="自动随现价刷新" />
+      </div>
+    </div>
+    <div class="grid4" style="margin-top:8px">
+      <div class="cell"><div class="lbl">当前浮盈 (R)</div><div class="val mono" id="pR">--</div></div>
+      <div class="cell"><div class="lbl">2.2× 移动止盈位</div><div class="val mono" style="color:var(--gold)" id="pTrail">--</div></div>
+      <div class="cell"><div class="lbl">OFC 2R 锁盈状态</div><div class="val mono" id="pLock">--</div></div>
+      <div class="cell"><div class="lbl">建议最终止损单</div><div class="val mono" style="color:var(--ok)" id="pFinalStop">--</div></div>
+    </div>
+  </section>
+
+  <footer class="muted" style="text-align:center;padding:4px 0">
+    数据直连币安 USD-M 永续公开接口（fapi.binance.com），仅作人肉交易辅助计算，所有设置仅保存在本机浏览器。
+  </footer>
+</div>
+
+<script>
+const FAPI = 'https://fapi.binance.com/fapi/';
+const M = 60000, F = 5 * M, Q = 15 * M;
+const BATCHES = 16, LIMIT = 1500;
+const PREF_KEY = 'of1-perp-manual-v1';
+
+let CLOSED_BARS = [];
+let FORMING_BAR = null;
+let LIVE_PRICE = null;
+let MARK_PRICE = null;
+let FUNDING_RATE = null;
+let LAST_SIGNAL = null;
+let SOUND_ON = false;
+let LAST_ALERT_EDGE = 0;
+let LOADING = false;
+
+const $ = id => document.getElementById(id);
+const fmtUsd = x => Number.isFinite(x) ? '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--';
+const fmtPct = (x, d = 2) => Number.isFinite(x) ? (x > 0 ? '+' : '') + (x * 100).toFixed(d) + '%' : '--';
+const fmtCnTime = ms => new Date(ms).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
+
+function parseKline(x) {
+  return { t: +x[0], closeT: +x[6], o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5], tb: +x[9] };
+}
+
+function computeSignal(a) {
+  if (!a || a.length < 289) return null;
+  const last = a[a.length - 1];
+  const prev = a.slice(-289, -1);
+  const recent = a.slice(-48);
+  const ema = n => {
+    let e = a[0].c;
+    const k = 2 / (n + 1);
+    for (let i = 1; i < a.length; i++) e += k * (a[i].c - e);
+    return e;
+  };
+  const ema5 = ema(1440), ema20 = ema(5760);
+  const bull = ema5 > ema20, bear = ema5 < ema20;
+  let volume = 0, buy = 0;
+  for (const x of recent) {
+    volume += Math.round(x.v * 1e8);
+    buy += Math.round(x.tb * 1e8);
+  }
+  const price = Math.round(last.c * 100);
+  const base = Math.round(a[a.length - 49].c * 100);
+  const tbr4 = volume > 0 ? buy / volume : null;
+  const ret4 = base > 0 ? (price - base) / base : 0;
+  let hh24 = -Infinity, ll24 = Infinity;
+  for (const x of prev) {
+    if (x.h > hh24) hh24 = x.h;
+    if (x.l < ll24) ll24 = x.l;
+  }
+  const seq = a.slice(-289);
+  const lr = new Array(288);
+  let sum = 0;
+  for (let i = 0; i < 288; i++) {
+    lr[i] = Math.log(seq[i + 1].c / seq[i].c);
+    sum += lr[i];
+  }
+  const avg = sum / 288;
+  let sq = 0;
+  for (let i = 0; i < 288; i++) sq += (lr[i] - avg) ** 2;
+  const volSlPct = Math.max(0.008, Math.sqrt(sq));
+  const of = bull && 25 * buy > 14 * volume && 100 * price > 101 * base ? 1
+    : bear && 25 * buy < 11 * volume && 100 * price < 99 * base ? -1 : 0;
+  const ht = bull && last.c > hh24 ? 1 : bear && last.c < ll24 ? -1 : 0;
+  return { barT: last.t, price: last.c, ema5, ema20, bull, bear, ret4, tbr4, hh24, ll24, volSlPct, of, breakSig: ht };
+}
+
+function calcOrder(eq, riskPct, price, volSlPct, dir) {
+  if (!(eq > 0 && riskPct > 0 && price > 0 && volSlPct > 0 && (dir === 1 || dir === -1))) return null;
+  const D = price * volSlPct;
+  const targetRisk = eq * (riskPct / 100);
+  const rawQty = targetRisk / D;
+  const maxQty = (4.95 * eq) / price;
+  const capped = rawQty > maxQty;
+  const qty = Math.min(rawQty, maxQty);
+  const notional = qty * price;
+  const margin = notional / 5;
+  const lev = notional / eq;
+  const stop = price - dir * D;
+  const liq = price * (1 - dir * 0.196);
+  const lockTrigger = price + dir * 2 * D;
+  const lockFloor = price + dir * D;
+  return { D, qty, capped, notional, margin, lev, stop, liq, lockTrigger, lockFloor, riskUsd: qty * D };
+}
+
+function calcPosition(posDir, entry, D, best, currentPrice) {
+  if (![1, -1].includes(posDir) || !(entry > 0 && D > 0)) return null;
+  let ext = Number.isFinite(best) && best > 0 ? best : entry;
+  if (Number.isFinite(currentPrice) && currentPrice > 0) {
+    ext = posDir > 0 ? Math.max(ext, currentPrice) : Math.min(ext, currentPrice);
+  }
+  const initStop = entry - posDir * D;
+  const trail = ext - posDir * 2.2 * D;
+  const hit2R = posDir * (ext - (entry + posDir * 2 * D)) >= 0;
+  const lockFloor = entry + posDir * D;
+  let finalStop = posDir > 0 ? Math.max(initStop, trail) : Math.min(initStop, trail);
+  if (hit2R) finalStop = posDir > 0 ? Math.max(finalStop, lockFloor) : Math.min(finalStop, lockFloor);
+  const curR = Number.isFinite(currentPrice) && currentPrice > 0 ? posDir * (currentPrice - entry) / D : null;
+  return { ext, initStop, trail, hit2R, lockFloor, finalStop, curR };
+}
+
+async function fapiJson(route) {
+  const r = await fetch(FAPI + route, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  if (!r.ok) {
+    const err = new Error('HTTP ' + r.status);
+    err.status = r.status;
+    throw err;
+  }
+  return r.json();
+}
+
+function showError(e) {
+  const box = $('errBox');
+  const is451 = e?.status === 451;
+  box.style.display = 'block';
+  box.innerHTML = is451
+    ? '<strong>币安永续接口返回 HTTP 451（地区限制）</strong>：当前浏览器出口 IP 位于受限地区（常见于美国节点代理）。请切换台湾 / 日本 / 新加坡直连或节点后点击右上角“刷新永续数据”。'
+    : '<strong>拉取币安永续数据失败</strong>（' + String(e?.message || e) + '）。请检查网络连接或代理节点后重试。';
+  $('connBadge').className = 'tag short';
+  $('connBadge').textContent = is451 ? 'HTTP 451 地区受限' : '连接失败';
+}
+
+function hideError() { $('errBox').style.display = 'none'; }
+
+function playChime() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [880, 1174.66].forEach((freq, idx) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.16 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.28);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.16);
+      osc.stop(ctx.currentTime + idx * 0.16 + 0.3);
+    });
+  } catch {}
+}
+
+async function loadInitialHistory() {
+  if (LOADING) return;
+  LOADING = true;
+  hideError();
+  $('progWrap').style.display = 'block';
+  $('progBar').style.width = '8%';
+  try {
+    const now = (+new Date());
+    const curStart = Math.floor(now / F) * F;
+    const ranges = [];
+    for (let i = 0; i < BATCHES; i++) {
+      const end = curStart - i * LIMIT * F - 1;
+      const start = end - LIMIT * F + 1;
+      ranges.push({ start, end });
+    }
+    const map = new Map();
+    let done = 0;
+    for (let i = 0; i < ranges.length; i += 4) {
+      const slice = ranges.slice(i, i + 4);
+      const res = await Promise.all(Array.from(slice, r =>
+        fapiJson(`v1/klines?symbol=BTCUSDT&interval=5m&startTime=${r.start}&endTime=${r.end}&limit=${LIMIT}`)
+      ));
+      for (const rows of res) {
+        for (const x of rows) {
+          const b = parseKline(x);
+          if (b.closeT < (+new Date())) map.set(b.t, b);
+        }
+      }
+      done += slice.length;
+      $('progBar').style.width = Math.round((done / ranges.length) * 90) + '%';
+    }
+    const latest = await fapiJson('v1/klines?symbol=BTCUSDT&interval=5m&limit=5');
+    FORMING_BAR = null;
+    for (const x of latest) {
+      const b = parseKline(x);
+      if (b.closeT < (+new Date())) map.set(b.t, b);
+      else FORMING_BAR = b;
+    }
+    CLOSED_BARS = Array.from(map.values()).sort((a, b) => a.t - b.t);
+    $('progBar').style.width = '100%';
+    setTimeout(() => { $('progWrap').style.display = 'none'; }, 400);
+    await refreshTicker();
+    recomputeAndRender();
+  } catch (e) {
+    showError(e);
+  } finally {
+    LOADING = false;
+  }
+}
+
+async function refreshRecentBars() {
+  if (LOADING || CLOSED_BARS.length < 289) return;
+  try {
+    const latest = await fapiJson('v1/klines?symbol=BTCUSDT&interval=5m&limit=10');
+    const now = (+new Date());
+    const map = new Map(Array.from(CLOSED_BARS, b => [b.t, b]));
+    FORMING_BAR = null;
+    for (const x of latest) {
+      const b = parseKline(x);
+      if (b.closeT < now) map.set(b.t, b);
+      else FORMING_BAR = b;
+    }
+    CLOSED_BARS = Array.from(map.values()).sort((a, b) => a.t - b.t).slice(-25000);
+    hideError();
+    recomputeAndRender();
+  } catch (e) {
+    showError(e);
+  }
+}
+
+async function refreshTicker() {
+  try {
+    const [tk, prem] = await Promise.all([
+      fapiJson('v2/ticker/price?symbol=BTCUSDT'),
+      fapiJson('v1/premiumIndex?symbol=BTCUSDT')
+    ]);
+    const p = parseFloat(tk.price);
+    if (p > 1000) LIVE_PRICE = p;
+    MARK_PRICE = parseFloat(prem.markPrice);
+    FUNDING_RATE = parseFloat(prem.lastFundingRate);
+    hideError();
+    renderPriceAndCalc();
+  } catch (e) {
+    if (!LIVE_PRICE) showError(e);
+  }
+}
+
+function recomputeAndRender() {
+  if (CLOSED_BARS.length < 289) return;
+  LAST_SIGNAL = computeSignal(CLOSED_BARS);
+  const formingSig = FORMING_BAR ? computeSignal(CLOSED_BARS.concat([FORMING_BAR])) : null;
+  const s = LAST_SIGNAL;
+  const closedEnd = s.barT + F;
+  const isQuarter = closedEnd % Q === 0;
+
+  $('connBadge').className = 'tag long';
+  $('connBadge').textContent = `永续直连 · ${CLOSED_BARS.length} 根`;
+  $('barTime').textContent = '收盘 ' + fmtCnTime(closedEnd);
+
+  const banner = $('sigBanner');
+  banner.className = 'sig-banner' + (s.of === 1 ? ' sig-long' : s.of === -1 ? ' sig-short' : '');
+  if (s.of === 1) {
+    $('sigText').innerHTML = '<span style="color:var(--ok)">🟢 做多信号触发 LONG</span>';
+    $('sigSub').textContent = isQuarter ? '当前为 15m 整刻信号（可直接按右侧计算器开多）' : '非整刻 5m 触发，严格版请等待下一个 :00/:15/:30/:45 收盘确认';
+  } else if (s.of === -1) {
+    $('sigText').innerHTML = '<span style="color:var(--bad)">🔴 做空信号触发 SHORT</span>';
+    $('sigSub').textContent = isQuarter ? '当前为 15m 整刻信号（可直接按右侧计算器开空）' : '非整刻 5m 触发，严格版请等待下一个 :00/:15/:30/:45 收盘确认';
+  } else {
+    $('sigText').textContent = '⚪ 当前观望 · OF1 条件未齐';
+    $('sigSub').textContent = '整刻 00 / 15 / 30 / 45 满足全部 3 个入场条件时自动亮灯';
+  }
+
+  if (SOUND_ON && isQuarter && s.of !== 0 && closedEnd !== LAST_ALERT_EDGE) {
+    LAST_ALERT_EDGE = closedEnd;
+    playChime();
+  }
+
+  if (formingSig) {
+    const fTxt = formingSig.of === 1 ? '预估做多 LONG' : formingSig.of === -1 ? '预估做空 SHORT' : '预估观望';
+    $('formingLine').textContent = `本根进行中：${fTxt} · 主动买盘 ${(formingSig.tbr4 * 100).toFixed(2)}% · 4h ${fmtPct(formingSig.ret4)}`;
+  }
+
+  const emaDiff = (s.ema5 / s.ema20 - 1) * 100;
+  $('cTrend').innerHTML = `<span style="color:${s.bull ? 'var(--ok)' : 'var(--bad)'}">${s.bull ? '多头' : '空头'}</span> ${Math.round(s.ema5)} / ${Math.round(s.ema20)} (${emaDiff > 0 ? '+' : ''}${emaDiff.toFixed(2)}%)`;
+
+  const tbrPct = s.tbr4 != null ? s.tbr4 * 100 : 50;
+  const tbrOk = (s.bull && tbrPct > 56) || (s.bear && tbrPct < 44);
+  $('cTbr').innerHTML = `<span style="color:${tbrOk ? (s.bull ? 'var(--ok)' : 'var(--bad)') : '#fff'}">${tbrPct.toFixed(2)}%</span> ${tbrOk ? '<span class="tag ' + (s.bull ? 'long' : 'short') + '">达标</span>' : '<span class="tag watch">未达</span>'}`;
+  $('tbrBar').style.width = Math.max(2, Math.min(98, tbrPct)) + '%';
+
+  const retOk = (s.bull && s.ret4 > 0.01) || (s.bear && s.ret4 < -0.01);
+  $('cRet').innerHTML = `<span style="color:${retOk ? (s.bull ? 'var(--ok)' : 'var(--bad)') : '#fff'}">${fmtPct(s.ret4)}</span> ${retOk ? '<span class="tag ' + (s.bull ? 'long' : 'short') + '">达标</span>' : '<span class="tag watch">未达</span>'}`;
+
+  $('cVol').textContent = `${(s.volSlPct * 100).toFixed(2)}%（1R ≈ $${(s.price * s.volSlPct).toFixed(1)}）`;
+  $('cHt').innerHTML = `${Math.round(s.hh24)} / ${Math.round(s.ll24)} ` + (s.breakSig === 1 ? '<span class="tag long">突破做多</span>' : s.breakSig === -1 ? '<span class="tag short">跌破做空</span>' : '<span class="tag watch">区间内</span>');
+
+  renderPriceAndCalc();
+}
+
+function renderPriceAndCalc() {
+  const p = LIVE_PRICE || LAST_SIGNAL?.price;
+  $('livePrice').textContent = fmtUsd(p);
+  const frText = Number.isFinite(FUNDING_RATE) ? (FUNDING_RATE * 100).toFixed(4) + '%' : '--';
+  $('metaLine').textContent = `标记价 ${fmtUsd(MARK_PRICE)} · 当前资金费率 ${frText} · ${new Date().toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })}`;
+
+  if (LAST_SIGNAL && p > 0) {
+    const eq = parseFloat($('eqInput').value);
+    const rp = parseFloat($('riskInput').value);
+    const sel = $('dirSelect').value;
+    const dir = sel === 'auto' ? (LAST_SIGNAL.of || (LAST_SIGNAL.bull ? 1 : -1)) : parseInt(sel, 10);
+    const o = calcOrder(eq, rp, p, LAST_SIGNAL.volSlPct, dir);
+    if (o) {
+      $('oQty').textContent = o.qty.toFixed(4) + ' BTC';
+      $('oStop').textContent = fmtUsd(o.stop);
+      $('oMargin').textContent = `$${Math.round(o.margin).toLocaleString('en-US')} / ${o.lev.toFixed(2)}×`;
+      $('oLiq').textContent = fmtUsd(o.liq);
+      $('o2r').textContent = fmtUsd(o.lockTrigger);
+      $('o1r').textContent = fmtUsd(o.lockFloor);
+      $('oRiskUsd').textContent = fmtUsd(o.riskUsd);
+      $('oNotional').textContent = fmtUsd(o.notional);
+      $('capNote').innerHTML = o.capped
+        ? '<span style="color:var(--gold)">已触发 4.95× 逐仓保证金上限，仓位自动缩减，实际单笔风险低于设定百分比。</span>'
+        : `当前按 <b>${dir > 0 ? '做多 LONG' : '做空 SHORT'}</b> 计算（止损距 D = $${o.D.toFixed(1)}）。开仓后请立即在币安挂条件止损单。`;
+    }
+  }
+
+  const posDir = parseInt($('posDir').value, 10);
+  const posEntry = parseFloat($('posEntry').value);
+  const posD = parseFloat($('posD').value);
+  let posBest = parseFloat($('posBest').value);
+  const tracker = calcPosition(posDir, posEntry, posD, posBest, p);
+  if (tracker) {
+    if (Number.isFinite(p) && p > 0 && (!Number.isFinite(posBest) || (posDir > 0 ? p > posBest : p < posBest))) {
+      $('posBest').value = tracker.ext.toFixed(1);
+      savePrefs();
+    }
+    $('pR').innerHTML = tracker.curR != null
+      ? `<span style="color:${tracker.curR >= 0 ? 'var(--ok)' : 'var(--bad)'}">${tracker.curR >= 0 ? '+' : ''}${tracker.curR.toFixed(2)}R</span>`
+      : '--';
+    $('pTrail').textContent = fmtUsd(tracker.trail);
+    $('pLock').innerHTML = tracker.hit2R
+      ? '<span style="color:var(--ok)">已触发 (+1R 保底)</span>'
+      : `未触及（需 ${fmtUsd(posEntry + posDir * 2 * posD)}）`;
+    $('pFinalStop').textContent = fmtUsd(tracker.finalStop);
+  } else {
+    $('pR').textContent = '--';
+    $('pTrail').textContent = '--';
+    $('pLock').textContent = '空仓';
+    $('pFinalStop').textContent = '--';
+  }
+}
+
+function updateQuarterClock() {
+  const now = (+new Date());
+  const nextQ = Math.ceil(now / Q) * Q;
+  const sec = Math.max(0, Math.floor((nextQ - now) / 1000));
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  $('quarterClock').textContent = `距整刻 ${mm}:${ss}`;
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify({
+      eq: $('eqInput').value,
+      risk: $('riskInput').value,
+      dir: $('dirSelect').value,
+      posDir: $('posDir').value,
+      posEntry: $('posEntry').value,
+      posD: $('posD').value,
+      posBest: $('posBest').value
+    }));
+  } catch {}
+}
+
+function loadPrefs() {
+  try {
+    const d = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    if (d.eq) $('eqInput').value = d.eq;
+    if (d.risk) {
+      $('riskInput').value = d.risk;
+      document.querySelectorAll('#riskPills .pill').forEach(b => b.classList.toggle('active', b.dataset.r === String(d.risk)));
+    }
+    if (d.dir) $('dirSelect').value = d.dir;
+    if (d.posDir) $('posDir').value = d.posDir;
+    if (d.posEntry) $('posEntry').value = d.posEntry;
+    if (d.posD) $('posD').value = d.posD;
+    if (d.posBest) $('posBest').value = d.posBest;
+  } catch {}
+}
+
+document.querySelectorAll('#riskPills .pill').forEach(btn => {
+  btn.onclick = () => {
+    $('riskInput').value = btn.dataset.r;
+    document.querySelectorAll('#riskPills .pill').forEach(b => b.classList.toggle('active', b === btn));
+    savePrefs(); renderPriceAndCalc();
+  };
+});
+
+['eqInput', 'riskInput', 'dirSelect', 'posDir', 'posEntry', 'posD', 'posBest'].forEach(id => {
+  $(id).addEventListener('input', () => { savePrefs(); renderPriceAndCalc(); });
+  $(id).addEventListener('change', () => { savePrefs(); renderPriceAndCalc(); });
+});
+
+$('soundBtn').onclick = () => {
+  SOUND_ON = !SOUND_ON;
+  $('soundBtn').textContent = SOUND_ON ? '🔔 声音提醒 · 开' : '🔔 声音提醒 · 关';
+  $('soundBtn').classList.toggle('on', SOUND_ON);
+  if (SOUND_ON) playChime();
+};
+$('testBeepBtn').onclick = playChime;
+$('refreshBtn').onclick = () => {
+  if (CLOSED_BARS.length < 289) loadInitialHistory();
+  else { refreshRecentBars(); refreshTicker(); }
+};
+$('fillPosBtn').onclick = () => {
+  const p = LIVE_PRICE || LAST_SIGNAL?.price;
+  if (!p || !LAST_SIGNAL) return;
+  const sel = $('dirSelect').value;
+  const dir = sel === 'auto' ? (LAST_SIGNAL.of || (LAST_SIGNAL.bull ? 1 : -1)) : parseInt(sel, 10);
+  $('posDir').value = String(dir);
+  $('posEntry').value = p.toFixed(1);
+  $('posD').value = (p * LAST_SIGNAL.volSlPct).toFixed(1);
+  $('posBest').value = p.toFixed(1);
+  savePrefs(); renderPriceAndCalc();
+};
+$('clearPosBtn').onclick = () => {
+  $('posDir').value = '0'; $('posEntry').value = ''; $('posD').value = ''; $('posBest').value = '';
+  savePrefs(); renderPriceAndCalc();
+};
+
+loadPrefs();
+updateQuarterClock();
+setInterval(updateQuarterClock, 1000);
+loadInitialHistory();
+setInterval(refreshTicker, 5000);
+setInterval(refreshRecentBars, 15000);
+</script>
+</body>
+</html>
