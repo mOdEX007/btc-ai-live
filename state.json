@@ -130,8 +130,8 @@
       "OFC": 0
     }
   },
-  "lastRunAt": "2026-12-30T07:15:52.053Z",
-  "scanCount": 421,
+  "lastRunAt": "2026-12-30T07:21:04.489Z",
+  "scanCount": 422,
   "funding": [
     {
       "account": "OF1",
@@ -229,11 +229,11 @@
     "OF5": 0,
     "OFC": 0
   },
-  "revision": 402,
+  "revision": 403,
   "cloudActive": true,
   "skippedWindows": 21,
-  "cursor": 1798614900000,
-  "quote": 48620,
+  "cursor": 1798615260000,
+  "quote": 48557.68,
   "cache": [
     {
       "t": 1798528200000,
@@ -2847,5 +2847,9 @@
     "edge": 1798614900000,
     "observed": 1798614952053,
     "status": "checked"
+  },
+  "perpCheck": {
+    "at": 1798615264489,
+    "result": "HTTP 451"
   }
 }
