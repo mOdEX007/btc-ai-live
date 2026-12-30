@@ -31,7 +31,7 @@
   .long{background:rgba(16,185,129,.18);color:var(--ok);border:1px solid rgba(16,185,129,.42)}
   .short{background:rgba(244,63,94,.18);color:var(--bad);border:1px solid rgba(244,63,94,.42)}
   .watch{background:rgba(115,230,255,.12);color:var(--b);border:1px solid rgba(115,230,255,.35)}
-  .hero{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:center;background:linear-gradient(108deg,rgba(var(--g),.24),transparent 78%),var(--plate)}
+  .hero{display:grid;grid-template-columns:auto 1fr 1.05fr;gap:16px;align-items:center;background:linear-gradient(108deg,rgba(var(--g),.24),transparent 78%),var(--plate)}
   .price{font-size:clamp(30px,4vw,42px);font-weight:800;letter-spacing:-1px;margin:4px 0}
   .sig-banner{border-radius:14px;padding:14px 16px;border:1px solid var(--line);background:#0c0f22b8;display:flex;flex-direction:column;gap:8px}
   .sig-banner.sig-long{border-color:rgba(52,211,153,.55);background:linear-gradient(135deg,rgba(16,185,129,.22),#0c0f22d0)}
@@ -74,6 +74,10 @@
   .seg{display:inline-flex;gap:6px;flex-wrap:wrap}
   @media(max-width:900px){.hero,.grid2,.grid3{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.form-row{grid-template-columns:1fr 1fr}}
   @media(max-width:520px){.form-row{grid-template-columns:1fr}.wrap{width:94%}.box{padding:14px}}
+  .spark-box{min-width:0;padding:0 14px;border-inline:1px solid var(--line)}
+  .spark-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin-bottom:6px}
+  #perpChart{width:100%;height:68px;display:block;overflow:visible}
+  @media(max-width:900px){.spark-box{padding:10px 0;border-inline:none;border-block:1px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -119,6 +123,10 @@
       <div class="price mono" id="livePrice">--</div>
       <div class="muted mono" id="metaLine">标记价 -- · 资金费率 -- · 更新时间 --</div>
       <div class="prog" id="progWrap"><i id="progBar"></i></div>
+    </div>
+    <div class="spark-box">
+      <div class="spark-top"><span class="muted">24h 永续收盘走势</span><span class="mono" id="sparkChg" style="font-weight:700">--</span></div>
+      <svg id="perpChart" viewBox="0 0 530 70" preserveAspectRatio="none"></svg>
     </div>
     <div class="sig-banner" id="sigBanner">
       <div class="sig-title">
@@ -813,6 +821,21 @@ function recomputeAndRender() {
   $('cVol').textContent = `${(s.volSlPct * 100).toFixed(2)}%（1R ≈ $${(s.price * s.volSlPct).toFixed(1)}）`;
   $('cHt').innerHTML = `${Math.round(s.hh24)} / ${Math.round(s.ll24)} ` + (s.breakSig === 1 ? '<span class="tag long">突破做多</span>' : s.breakSig === -1 ? '<span class="tag short">跌破做空</span>' : '<span class="tag watch">区间内</span>');
 
+  const vals = Array.from(CLOSED_BARS.slice(-289), x => x.c);
+  if (vals.length === 289) {
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const pts = Array.from(vals, (v, i) => [i * 526 / 288, hi === lo ? 35 : 64 - 58 * (v - lo) / (hi - lo)]);
+    const line = 'M' + Array.from(pts, pt => pt[0].toFixed(1) + ',' + pt[1].toFixed(1)).join(' L');
+    const delta = 100 * (vals[vals.length - 1] / vals[0] - 1);
+    const chgEl = $('sparkChg');
+    chgEl.textContent = (delta > 0 ? '+' : '') + delta.toFixed(2) + '%';
+    chgEl.style.color = delta >= 0 ? 'var(--ok)' : 'var(--bad)';
+    $('perpChart').innerHTML =
+      `<defs><linearGradient id="pFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--a)" stop-opacity=".4"/><stop offset="1" stop-color="var(--a)" stop-opacity=".01"/></linearGradient><linearGradient id="pLine"><stop stop-color="var(--a)"/><stop offset="1" stop-color="var(--b)"/></linearGradient></defs>` +
+      `<path d="${line} V70 H0 Z" fill="url(#pFill)"/>` +
+      `<path d="${line}" stroke="url(#pLine)" fill="none" stroke-width="1.9" stroke-linejoin="round"/>` +
+      `<circle cx="526" cy="${pts[pts.length - 1][1].toFixed(1)}" r="3.6" fill="var(--b)"/>`;
+  }
   renderPriceAndCalc();
   renderSimSection();
 }
