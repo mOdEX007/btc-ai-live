@@ -1,0 +1,27 @@
+name: Weekly risk environment
+on:
+  schedule:
+    - cron: '41 1,8,14 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['risk.py', '.github/workflows/risk.yml']
+permissions:
+  contents: write
+jobs:
+  research:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 risk.py
+      - run: |
+          git config user.name "btc-ai-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add risk.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh weekly risk research [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

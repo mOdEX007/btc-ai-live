@@ -162,30 +162,13 @@
       <div class="muted mono" id="formingLine">本根进行中预估：--</div>
     </div>
   </section>
-  <section class="box" id="macroPanel">四市场趋势 · 读取中…</section>
+  <section id="riskLab" class="box" aria-label="三指数共振与历史推演">三指数共振 · 正在读取周线和回测结果…</section>
+  <script defer src="./risk.js?v=1"></script>
+  <details class="box" id="btcComparison">
+    <summary style="cursor:pointer;color:var(--b)">独立对照 · BTC 三日回调与四市场趋势</summary>
+    <section id="macroPanel" style="margin-top:12px">四市场趋势 · 读取中…</section>
+  </details>
   <script defer src="./macro.js?v=1"></script>
-  <section class="box" id="qqqHistory" aria-label="纳指100策略历史回测" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-    <div>
-      <strong style="font-size:17px">纳指100（QQQ）</strong> <span class="muted"> · 60周MA＋美元过滤</span>
-      <div class="muted" style="margin-top:5px">2000-01-03 至 2026-12-29 · 共121笔，盈利88笔</div>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px"><span class="muted">历史胜率</span><strong class="mono" style="font-size:26px;color:var(--b)">72.73%</strong></div>
-    <div style="flex:1 0 100%;min-width:0;border-top:1px solid var(--line);padding-top:12px;font-size:14px;line-height:1.7">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px">
-        <div><strong style="color:var(--b)">01　周线过滤 · 三项同时满足</strong>
-          <div style="margin-top:5px">标普500、纳斯达克综合指数的周收盘价均高于各自的60周简单均线，美元指数（DXY）周收盘价低于其60周简单均线。只用已收盘的周线。</div>
-        </div>
-        <div><strong style="color:var(--b)">02　买入 · 等待 QQQ 回调</strong>
-          <div style="margin-top:5px">周线条件满足且空仓时，若 QQQ 收盘价较3个交易日前累计下跌至少2%，则在下一交易日开盘全仓买入 QQQ。持仓期间不加仓。</div>
-        </div>
-        <div><strong style="color:var(--gold)">03　卖出 · 任一条件触发</strong>
-          <div style="margin-top:5px">① QQQ 收盘价高于5日简单均线<br>② 收盘价较买入价下跌至少4%<br>③ 持有满10个交易日（含买入日）</div>
-          <div>下一交易日开盘全部卖出。</div>
-        </div>
-      </div>
-      <div class="muted" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;line-height:1.7">回测按 QQQ 复权价计算，只做多、无杠杆，买卖各计0.05%成本，空仓不计息。4%为收盘触发线，跳空可能扩大亏损。历史最大单笔亏损5.94%，最大回撤13.40%。</div>
-    </div>
-  </section>
   <section id="weeklyStrategy" class="box" aria-label="场景推演" style="min-width:0">
     <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
       <span class="muted" style="line-height:1.6">2026 年 12 月静态场景 · 原稿数据未经独立验证 · 不接入实时行情或 OF1 账户</span>
