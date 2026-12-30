@@ -83,11 +83,11 @@ def main():
     stable = stablecoin_liquidity()
 
     # Use last confirmed closed week for Yahoo (drop current partial week if within 5 days of today)
-    now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+    now_dt = dt.datetime.now(dt.timezone.utc)
+    cur_mon = (now_dt - dt.timedelta(days=now_dt.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    cur_mon_ms = int(cur_mon.timestamp() * 1000)
     def confirmed(rows):
-        if len(rows) > 65 and (now_ms - rows[-1]["t"]) < 5 * 86400 * 1000:
-            return rows[:-1]
-        return rows
+        return [r for r in rows if r["t"] < cur_mon_ms]
 
     spx_c, ixic_c, ndx_c, dxy_c = confirmed(spx_w), confirmed(ixic_w), confirmed(ndx_w), confirmed(dxy_w)
 
@@ -154,7 +154,7 @@ def main():
 
     out = {
         "updatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "weekAsOf": iso_date(btc_w[-1]["t"]),
+        "weekAsOf": iso_date(btc_w[-1]["closeT"]),
         "regime": regime,
         "macroMult": macro_mult,
         "midweekBreaker": midweek_breaker,
