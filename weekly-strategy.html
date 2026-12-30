@@ -990,7 +990,7 @@
   async function syncLiveWeekly() {
     try {
       const r = await fetch('./macro_weekly.json?t=' + (+new Date()), { cache: 'no-store' });
-      if (!r.ok) return;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
       const m = await r.json();
       if (!m || !m.spx || !m.nasdaq || !m.dxy || !m.btc) return;
       Object.assign(MA_REF, {
@@ -1010,20 +1010,52 @@
         dxy: m.dxy.weekly,
         dxyRoc: m.dxy.mom26wPct,
         btc: m.btc.weekly,
-        showIntradayWarn: !!m.midweekBreaker
+        showIntradayWarn: !!m.midweekBreaker || m.dxy.liveMom26wPct >= 4
       });
       state = { ...PRESETS.live };
-      // 更新页面上原有的“固定样例 / 2026-12-25”静态标识为实时周线基准日期
-      document.querySelectorAll('span,div,button').forEach(el => {
-        if (el.children.length === 0) {
-          if (el.textContent.includes('固定样例')) el.textContent = `实时周线 · ${m.weekAsOf} 当周`;
-          else if (el.textContent.includes('原始场景 (2026-12)')) el.textContent = `实时周线 (${m.weekAsOf.slice(5)})`;
-          else if (el.textContent.includes('2026 年 12 月静态场景')) el.textContent = `实时宏观自动更新 · 周线基准 ${m.weekAsOf} · 每日北京时间 08:15 自动校准`;
+      // 同步滑块当前值
+      const sbMap = { sbSpx: m.spx.weekly, sbNdx: m.nasdaq.ndxWeekly, sbDxy: m.dxy.weekly, sbDxyRoc: m.dxy.mom26wPct, sbBtc: m.btc.weekly };
+      Object.entries(sbMap).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+
+      // 替换所有残留的静态文案与均线参考标签
+      const warnEl = document.getElementById('intradayWarnBadge');
+      if (warnEl) {
+        warnEl.innerHTML = m.midweekBreaker
+          ? `⚠️ 实时预警：周中防守熔断已触发（DXY 实时 26W 动量 ${m.dxy.liveMom26wPct}% · BTC 实时 $${fmtNum(m.btc.live, 1)}）`
+          : `ℹ️ 当周追踪：DXY 实时 26W 动量 ${m.dxy.liveMom26wPct}% · BTC 实时 $${fmtNum(m.btc.live, 1)}`;
+      }
+      const replacements = [
+        ['固定样例 · 2026-12-25 当周', `实时周线 · ${m.weekAsOf} 当周`],
+        ['原始场景 (2026-12)', `实时周线 (${m.weekAsOf.slice(5)})`],
+        ['2026 年 12 月静态场景 · 原稿数据未经独立验证 · 不接入实时行情或 OF1 账户', `实时宏观自动更新 · 周线基准 ${m.weekAsOf} · 每日北京时间 08:15 自动校准`],
+        ['40WMA (7440.04)', `40WMA (${m.spx.wma40.toFixed(2)})`],
+        ['60WMA (7216.82)', `60WMA (${m.spx.wma60.toFixed(2)})`],
+        ['NDX vs 40W (28516.77)', `NDX vs 40W (${m.nasdaq.ndxWma40.toFixed(2)})`],
+        ['IXIC vs 60W (24600.82)', `IXIC vs 60W (${m.nasdaq.ixicWma60.toFixed(2)})`],
+        ['106.81~106.92', `${m.dxy.daily.toFixed(2)}`],
+        ['20W: 102.54', `20W: ${m.dxy.wma20.toFixed(2)}`],
+        ['60W: 100.18', `60W: ${m.dxy.wma60.toFixed(2)}`],
+        ['盘中动量参考: 6.01%', `实时动量参考: ${m.dxy.liveMom26wPct}%`],
+        ['69,394.0', `${fmtNum(m.btc.wma40, 1)}`],
+        ['需周线收复 69,394 并突破13周前高', `需周线收复 ${fmtNum(m.btc.wma40, 0)} 并突破13周前高 ${fmtNum(m.btc.high13w, 0)}`],
+        ['60W: 7216', `60W: ${Math.round(m.spx.wma60)}`],
+        ['40W: 7440', `40W: ${Math.round(m.spx.wma40)}`],
+        ['参考40W: 28516', `参考40W: ${Math.round(m.nasdaq.ndxWma40)}`],
+        ['40W牛熊线: 69,394', `40W牛熊线: ${fmtNum(m.btc.wma40, 0)}`]
+      ];
+      document.querySelectorAll('span,div,button,p,small,strong').forEach(el => {
+        if (el.children.length === 0 && el.textContent) {
+          let txt = el.textContent;
+          let changed = false;
+          for (const [oldStr, newStr] of replacements) {
+            if (txt.includes(oldStr)) { txt = txt.replace(oldStr, newStr); changed = true; }
+          }
+          if (changed) el.textContent = txt;
         }
       });
       updateDashboard();
       updateFrictionStress();
-    } catch {}
+    } catch (e) { console.error('syncLiveWeekly failed:', e); }
   }
   syncLiveWeekly();
   setInterval(syncLiveWeekly, 900000);
