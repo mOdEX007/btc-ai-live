@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>BTCUSDT 永续实时看盘 · OF1 人肉助手</title>
+<title>BTCUSDT 永续实时看盘 · OF1 模拟盘</title>
 <style>
   :root{--a:#bca4ff;--b:#73e6ff;--gold:#ffd083;--ink:#090818;--plate:rgba(16,16,38,.88);--line:#c8bdff29;--dim:#bbbcd8;--g:115,67,216;--ok:#34d399;--bad:#fb7185}
   *{box-sizing:border-box}
-  body{margin:0;padding:0 0 40px;background:var(--ink);color:#f5f5ff;font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;min-height:100vh}
+  body{margin:0;padding:0 0 44px;background:var(--ink);color:#f5f5ff;font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;min-height:100vh}
   #sky{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 18% 0%,rgba(var(--g),.35),transparent 52%),radial-gradient(ellipse at 88% 70%,#1966a22e,transparent 58%)}
-  .wrap{position:relative;width:min(94%,1100px);margin:18px auto 0;display:flex;flex-direction:column;gap:12px}
+  .wrap{position:relative;width:min(94%,1140px);margin:18px auto 0;display:flex;flex-direction:column;gap:12px}
   .hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
   .brand{display:flex;align-items:center;gap:10px}
   .brand h1{font-size:19px;margin:0;line-height:1.3}
@@ -32,6 +32,7 @@
   .sig-banner.sig-short{border-color:rgba(251,113,133,.55);background:linear-gradient(135deg,rgba(244,63,94,.22),#0c0f22d0)}
   .sig-title{font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .cell{background:#0d1024;border:1px solid #ffffff12;border-radius:11px;padding:10px 12px}
   .cell .lbl{font-size:11px;color:var(--dim);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:4px}
@@ -41,6 +42,10 @@
   .bar-wrap{position:relative;height:10px;border-radius:99px;background:#1a1e38;overflow:hidden;margin:8px 0 4px}
   .bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#fb7185,#bca4ff,#34d399);transition:width .25s}
   .bar-mark{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+  .bar-scale{position:relative;height:16px;font-size:10.5px;color:var(--dim);margin-bottom:6px}
+  .bar-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+  .bar-scale span:first-child{left:0;transform:none}
+  .bar-scale span:last-child{right:0;left:auto;transform:none}
   .form-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
   .field label{display:block;font-size:11px;color:var(--dim);margin-bottom:4px}
   .field input,.field select{width:100%;background:#0c0f22;border:1px solid #c8bdff36;border-radius:10px;color:#fff;padding:8px 10px;font-size:13px;font-family:inherit;outline:none}
@@ -51,7 +56,17 @@
   .err-box{border:1px solid rgba(251,113,133,.5);background:rgba(244,63,94,.12);color:#fecdd3;border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.65;display:none}
   .prog{height:4px;border-radius:99px;background:#1b203a;overflow:hidden;margin-top:6px}
   .prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .2s}
-  @media(max-width:860px){.hero,.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.form-row{grid-template-columns:1fr 1fr}}
+  .sim-card{position:relative;overflow:hidden;background:#0d1024;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .sim-card:before{content:"";position:absolute;left:8%;right:8%;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--acc,var(--a)),transparent)}
+  .sim-amt{font-size:22px;font-weight:800;margin:6px 0 4px;letter-spacing:-.5px}
+  .sim-eq{width:100%;height:74px;display:block;margin:8px 0 4px}
+  .tbl-wrap{overflow:auto;max-height:360px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:8px 7px;border-bottom:1px solid #c8bdff1c;text-align:left;white-space:nowrap}
+  th{color:var(--dim);position:sticky;top:0;background:#11132b}
+  .sim-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+  @media(max-width:900px){.hero,.grid2,.grid3{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.form-row{grid-template-columns:1fr 1fr}}
   @media(max-width:520px){.form-row{grid-template-columns:1fr}.wrap{width:94%}.box{padding:14px}}
 </style>
 </head>
@@ -73,7 +88,7 @@
       </svg>
       <div>
         <small>BINANCE USD-M PERPETUAL · DIRECT</small>
-        <h1>BTCUSDT 永续实时看盘</h1>
+        <h1>BTCUSDT 永续实时看盘 &amp; 模拟盘</h1>
       </div>
     </div>
     <div class="tools">
@@ -106,6 +121,51 @@
     </div>
   </section>
 
+  <section class="box">
+    <div class="sim-head">
+      <div>
+        <strong style="font-size:16px;color:var(--gold)">OF1 永续模拟账户（确定性历史重放 · 关机不漏单）</strong>
+        <div class="muted" id="simMeta" style="margin-top:2px">15m 整刻开仓 · 5m 移动止盈 · 逐仓 5× (4.95× 上限) · 真实历史资金费率 · 往返 0.10% 费 + 0.02% 滑点</div>
+      </div>
+      <div class="seg" id="simRangeSeg">
+        <button type="button" class="pill" data-range="today">今日起算 (12/30)</button>
+        <button type="button" class="pill active" data-range="30d">近 30 天</button>
+        <button type="button" class="pill" data-range="60d">近 60 天</button>
+      </div>
+    </div>
+
+    <div class="grid3" id="simCards">
+      <div class="sim-card"><div class="muted">等待 K 线加载完成后自动重放...</div></div>
+    </div>
+
+    <div style="margin-top:12px;background:#0c0f22;border:1px solid #ffffff12;border-radius:12px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+        <b style="font-size:13px;color:var(--b)" id="eqCurveTitle">OF1-A 永续 5% 资金曲线</b>
+        <span class="muted mono" id="eqCurveInfo">--</span>
+      </div>
+      <svg class="sim-eq" id="simEqSvg" viewBox="0 0 600 74" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+        <strong style="font-size:13.5px;color:#fff">永续模拟历史成交明细 <span class="muted" id="simTradeCount"></span></strong>
+        <div class="seg" id="simAccFilter">
+          <button type="button" class="pill active" data-acc="OF5">OF1-A · 5%</button>
+          <button type="button" class="pill" data-acc="OFC">OF1-C · 5% 锁盈</button>
+          <button type="button" class="pill" data-acc="OF1">OF1 · 1%</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="mono">
+          <thead>
+            <tr><th>平仓时间(北京)</th><th>方向</th><th>开仓价</th><th>平仓价</th><th>数量BTC</th><th>费+滑点</th><th>真实资金费</th><th>离场</th><th>净R</th><th>净盈亏($)</th></tr>
+          </thead>
+          <tbody id="simTradesBody"><tr><td colspan="10" style="text-align:center;color:#64748b">正在计算历史重放...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <div class="grid2">
     <section class="box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
@@ -125,8 +185,11 @@
         <div class="bar-mark" style="left:44%" title="44% 做空阈值"></div>
         <div class="bar-mark" style="left:56%" title="56% 做多阈值"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:6px" class="mono">
-        <span>0%</span><span>44% 空</span><span>50%</span><span>56% 多</span><span>100%</span>
+      <div class="bar-scale mono">
+        <span>0%</span>
+        <span style="left:42%">44%空</span>
+        <span style="left:58%">56%多</span>
+        <span>100%</span>
       </div>
       <div class="cond">
         <span>3. 4h 涨跌幅（&gt;+1% 多 / &lt;-1% 空）</span>
@@ -220,27 +283,32 @@
   </section>
 
   <footer class="muted" style="text-align:center;padding:4px 0">
-    数据直连币安 USD-M 永续公开接口（fapi.binance.com），仅作人肉交易辅助计算，所有设置仅保存在本机浏览器。
+    数据直连币安 USD-M 永续公开接口（fapi.binance.com），历史重放完全由币安永续公开 K 线与真实资金费率确定性计算。
   </footer>
 </div>
 
 <script>
 const FAPI = 'https://fapi.binance.com/fapi/';
-const M = 60000, F = 5 * M, Q = 15 * M;
+const M = 60000, F = 5 * M, Q = 15 * M, DAY = 1440 * M;
 const BATCHES = 16, LIMIT = 1500;
-const PREF_KEY = 'of1-perp-manual-v1';
+const PREF_KEY = 'of1-perp-manual-v2';
+const START_TODAY_MS = Date.UTC(2026, 11, 29, 16, 0, 0);
 
 let CLOSED_BARS = [];
+let FUNDING_MAP = new Map();
 let FORMING_BAR = null;
 let LIVE_PRICE = null;
 let MARK_PRICE = null;
 let FUNDING_RATE = null;
 let LAST_SIGNAL = null;
+let SIM_RANGE = '30d';
+let SIM_ACC = 'OF5';
+let SIM_RESULTS = null;
 let SOUND_ON = false;
 let LAST_ALERT_EDGE = 0;
 let LOADING = false;
 
-const $ = id => document.getElementById(id);
+const $ = elId => document.getElementById(elId);
 const fmtUsd = x => Number.isFinite(x) ? '$' + x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '--';
 const fmtPct = (x, d = 2) => Number.isFinite(x) ? (x > 0 ? '+' : '') + (x * 100).toFixed(d) + '%' : '--';
 const fmtCnTime = ms => new Date(ms).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
@@ -291,6 +359,165 @@ function computeSignal(a) {
     : bear && 25 * buy < 11 * volume && 100 * price < 99 * base ? -1 : 0;
   const ht = bull && last.c > hh24 ? 1 : bear && last.c < ll24 ? -1 : 0;
   return { barT: last.t, price: last.c, ema5, ema20, bull, bear, ret4, tbr4, hh24, ll24, volSlPct, of, breakSig: ht };
+}
+
+function precomputeSeries(bars) {
+  const n = bars.length;
+  const sigArr = new Int8Array(n);
+  const volArr = new Float64Array(n);
+  if (n < 289) return { sigArr, volArr };
+
+  let e1440 = bars[0].c, e5760 = bars[0].c;
+  const k1 = 2 / 1441, k2 = 2 / 5761;
+  const vInt = new Float64Array(n + 1);
+  const tbInt = new Float64Array(n + 1);
+  const lr = new Float64Array(n);
+  const lrSum = new Float64Array(n + 1);
+  const lrSqSum = new Float64Array(n + 1);
+
+  for (let i = 0; i < n; i++) {
+    const b = bars[i];
+    if (i > 0) {
+      e1440 += k1 * (b.c - e1440);
+      e5760 += k2 * (b.c - e5760);
+      lr[i] = Math.log(b.c / bars[i - 1].c);
+    }
+    vInt[i + 1] = vInt[i] + Math.round(b.v * 1e8);
+    tbInt[i + 1] = tbInt[i] + Math.round(b.tb * 1e8);
+    lrSum[i + 1] = lrSum[i] + lr[i];
+    lrSqSum[i + 1] = lrSqSum[i] + lr[i] * lr[i];
+
+    if (i >= 288) {
+      const s1 = lrSum[i + 1] - lrSum[i - 287];
+      const s2 = lrSqSum[i + 1] - lrSqSum[i - 287];
+      const ss = Math.max(0, s2 - (s1 * s1) / 288);
+      volArr[i] = Math.max(0.008, Math.sqrt(ss));
+
+      const vol = vInt[i + 1] - vInt[i - 47];
+      const buy = tbInt[i + 1] - tbInt[i - 47];
+      const price = Math.round(b.c * 100);
+      const base = Math.round(bars[i - 48].c * 100);
+      const bull = e1440 > e5760, bear = e1440 < e5760;
+      if (bull && 25 * buy > 14 * vol && 100 * price > 101 * base) sigArr[i] = 1;
+      else if (bear && 25 * buy < 11 * vol && 100 * price < 99 * base) sigArr[i] = -1;
+    }
+  }
+  return { sigArr, volArr };
+}
+
+function runPerpReplay(bars, fundingMap, startMs, livePrice) {
+  const n = bars.length;
+  if (n < 289) return null;
+  const { sigArr, volArr } = precomputeSeries(bars);
+  const fee = 0.0005, slip = 0.0001;
+  const defs = [
+    { code: 'OF1', name: 'OF1 永续 · 1%', risk: 0.01, lockC: false, accent: '#bca4ff' },
+    { code: 'OF5', name: 'OF1-A 永续 · 5% 原版', risk: 0.05, lockC: false, accent: '#ffd083' },
+    { code: 'OFC', name: 'OF1-C 永续 · 5% 2R锁盈', risk: 0.05, lockC: true, accent: '#34d399' }
+  ];
+
+  let i0 = 288;
+  while (i0 < n && bars[i0].t < startMs) i0++;
+  const out = {};
+
+  for (const def of defs) {
+    let wallet = 100000;
+    let peak = wallet, maxDd = 0;
+    let pos = null, cooldown = 0;
+    const trades = [];
+    const curve = [wallet];
+
+    for (let i = i0; i < n; i++) {
+      const b = bars[i];
+      const barEnd = b.t + F;
+
+      if (pos && fundingMap.has(b.t) && b.t > pos.entryT) {
+        const rate = fundingMap.get(b.t);
+        const fcost = pos.dir * pos.qty * b.o * rate;
+        wallet -= fcost;
+        pos.funding += fcost;
+      }
+
+      if (pos) {
+        const d = pos.dir;
+        const adverse = d > 0 ? b.l : b.h;
+        let closed = false, exitP = 0, reason = '';
+        if (d * (adverse - pos.stop) <= 0) {
+          exitP = d * (b.o - pos.stop) <= 0 ? b.o : pos.stop;
+          reason = d * (pos.stop - pos.entry) > 0 ? 'TRAIL' : 'SL';
+          closed = true;
+        } else if (barEnd - pos.entryT >= 10 * DAY) {
+          exitP = b.c; reason = 'MAX_HOLD'; closed = true;
+        } else {
+          [invalid URL] = d > 0 ? Math.max([invalid URL], b.h) : Math.min([invalid URL], b.l);
+          let nxt = [invalid URL] - d * 2.2 * pos.slD;
+          if (def.lockC && d * ([invalid URL] - (pos.entry + d * 2 * pos.slD)) >= 0) {
+            const floor = pos.entry + d * pos.slD;
+            if (d * (floor - nxt) > 0) nxt = floor;
+            pos.locked = true;
+          }
+          if (d * (nxt - pos.stop) > 0) pos.stop = nxt;
+          if (d * (b.c - pos.stop) <= 0) {
+            exitP = b.c; reason = 'TRAIL'; closed = true;
+          }
+        }
+        if (closed) {
+          const closeFee = exitP * pos.qty * fee, closeSlip = exitP * pos.qty * slip;
+          const gross = (exitP - pos.entry) * d * pos.qty - closeFee - closeSlip;
+          wallet += gross;
+          const net = gross - pos.openFee - pos.openSlip - pos.funding;
+          trades.push({
+            time: barEnd, entryT: pos.entryT, dir: d > 0 ? 'LONG' : 'SHORT',
+            entry: pos.entry, exit: exitP, qty: pos.qty,
+            cost: pos.openFee + pos.openSlip + closeFee + closeSlip,
+            funding: pos.funding, reason, netR: net / pos.riskUsd, pnlUsd: net
+          });
+          cooldown = barEnd + 120 * M;
+          pos = null;
+          curve.push(wallet);
+          if (wallet > peak) peak = wallet;
+          const dd = (wallet - peak) / peak;
+          if (dd < maxDd) maxDd = dd;
+        }
+      }
+
+      if (!pos && i + 1 < n && barEnd >= cooldown && barEnd % Q === 0) {
+        const dir = sigArr[i];
+        const vol = volArr[i];
+        if (dir !== 0 && vol > 0 && wallet > 0) {
+          const entryP = bars[i + 1].o;
+          const D = b.c * vol;
+          const qty = Math.min((wallet * def.risk) / D, (4.95 * wallet) / entryP);
+          const stop = entryP - dir * D;
+          const liq = entryP * (1 - dir * 0.196);
+          if (dir * (stop - liq) > 0) {
+            const notional = qty * entryP;
+            const openFee = notional * fee, openSlip = notional * slip;
+            wallet -= (openFee + openSlip);
+            pos = {
+              dir, entry: entryP, entryT: barEnd, qty, slD: D, stop, best: entryP,
+              openFee, openSlip, funding: 0, riskUsd: qty * D, margin: notional / 5,
+              liq, locked: false
+            };
+          }
+        }
+      }
+    }
+
+    const markP = Number.isFinite(livePrice) && livePrice > 0 ? livePrice : bars[n - 1].c;
+    const unPnl = pos ? (markP - pos.entry) * pos.dir * pos.qty : 0;
+    const equity = wallet + unPnl;
+    const wins = trades.filter(x => x.pnlUsd > 0).length;
+    curve.push(equity);
+    out[def.code] = {
+      def, wallet, equity, pnl: equity - 100000, retPct: (equity - 100000) / 100000,
+      trades, wins, wr: trades.length ? wins / trades.length : 0, maxDd, pos,
+      unNet: pos ? unPnl - pos.openFee - pos.openSlip - pos.funding : 0,
+      unR: pos ? (unPnl - pos.openFee - pos.openSlip - pos.funding) / pos.riskUsd : 0,
+      curve
+    };
+  }
+  return out;
 }
 
 function calcOrder(eq, riskPct, price, volSlPct, dir) {
@@ -384,8 +611,9 @@ async function loadInitialHistory() {
       const start = end - LIMIT * F + 1;
       ranges.push({ start, end });
     }
-    const map = new Map();
+    const barMap = new Map();
     let done = 0;
+    const frPromise = fapiJson('v1/fundingRate?symbol=BTCUSDT&limit=300').catch(() => []);
     for (let i = 0; i < ranges.length; i += 4) {
       const slice = ranges.slice(i, i + 4);
       const res = await Promise.all(Array.from(slice, r =>
@@ -394,20 +622,29 @@ async function loadInitialHistory() {
       for (const rows of res) {
         for (const x of rows) {
           const b = parseKline(x);
-          if (b.closeT < (+new Date())) map.set(b.t, b);
+          if (b.closeT < (+new Date())) barMap.set(b.t, b);
         }
       }
       done += slice.length;
       $('progBar').style.width = Math.round((done / ranges.length) * 90) + '%';
     }
-    const latest = await fapiJson('v1/klines?symbol=BTCUSDT&interval=5m&limit=5');
+    const [latest, frRows] = await Promise.all([
+      fapiJson('v1/klines?symbol=BTCUSDT&interval=5m&limit=5'),
+      frPromise
+    ]);
+    FUNDING_MAP = new Map();
+    for (const row of frRows) {
+      const ts = Math.round(Number(row.fundingTime) / F) * F;
+      const rate = parseFloat(row.fundingRate);
+      if (Number.isFinite(ts) && Number.isFinite(rate)) FUNDING_MAP.set(ts, rate);
+    }
     FORMING_BAR = null;
     for (const x of latest) {
       const b = parseKline(x);
-      if (b.closeT < (+new Date())) map.set(b.t, b);
+      if (b.closeT < (+new Date())) barMap.set(b.t, b);
       else FORMING_BAR = b;
     }
-    CLOSED_BARS = Array.from(map.values()).sort((a, b) => a.t - b.t);
+    CLOSED_BARS = Array.from(barMap.values()).sort((a, b) => a.t - b.t);
     $('progBar').style.width = '100%';
     setTimeout(() => { $('progWrap').style.display = 'none'; }, 400);
     await refreshTicker();
@@ -422,16 +659,24 @@ async function loadInitialHistory() {
 async function refreshRecentBars() {
   if (LOADING || CLOSED_BARS.length < 289) return;
   try {
-    const latest = await fapiJson('v1/klines?symbol=BTCUSDT&interval=5m&limit=10');
+    const [latest, frRows] = await Promise.all([
+      fapiJson('v1/klines?symbol=BTCUSDT&interval=5m&limit=10'),
+      fapiJson('v1/fundingRate?symbol=BTCUSDT&limit=10').catch(() => [])
+    ]);
     const now = (+new Date());
-    const map = new Map(Array.from(CLOSED_BARS, b => [b.t, b]));
+    const barMap = new Map(Array.from(CLOSED_BARS, b => [b.t, b]));
     FORMING_BAR = null;
     for (const x of latest) {
       const b = parseKline(x);
-      if (b.closeT < now) map.set(b.t, b);
+      if (b.closeT < now) barMap.set(b.t, b);
       else FORMING_BAR = b;
     }
-    CLOSED_BARS = Array.from(map.values()).sort((a, b) => a.t - b.t).slice(-25000);
+    for (const row of frRows) {
+      const ts = Math.round(Number(row.fundingTime) / F) * F;
+      const rate = parseFloat(row.fundingRate);
+      if (Number.isFinite(ts) && Number.isFinite(rate)) FUNDING_MAP.set(ts, rate);
+    }
+    CLOSED_BARS = Array.from(barMap.values()).sort((a, b) => a.t - b.t).slice(-25000);
     hideError();
     recomputeAndRender();
   } catch (e) {
@@ -451,9 +696,80 @@ async function refreshTicker() {
     FUNDING_RATE = parseFloat(prem.lastFundingRate);
     hideError();
     renderPriceAndCalc();
+    renderSimSection();
   } catch (e) {
     if (!LIVE_PRICE) showError(e);
   }
+}
+
+function getSimStartMs() {
+  const now = (+new Date());
+  if (SIM_RANGE === 'today') return START_TODAY_MS;
+  if (SIM_RANGE === '60d') return now - 60 * DAY;
+  return now - 30 * DAY;
+}
+
+function drawSimCurve(acc) {
+  const svg = $('simEqSvg');
+  const pts = acc.curve;
+  $('eqCurveTitle').textContent = `${[invalid URL]} 资金曲线`;
+  $('eqCurveInfo').textContent = `初始 $100,000 · 当前 ${fmtUsd(acc.equity)} · 已平仓 ${acc.trades.length} 笔 · 闭仓最大回撤 ${(acc.maxDd * 100).toFixed(2)}%`;
+  if (!pts || pts.length < 2) { svg.innerHTML = ''; return; }
+  const hi = Math.max(...pts, 100000), lo = Math.min(...pts, 100000);
+  const y = v => hi === lo ? 37 : 8 + 58 * (hi - v) / (hi - lo);
+  const base = y(100000), lastY = y(pts[pts.length - 1]);
+  const color = acc.equity >= 100000 ? '#34d399' : '#fb7185';
+  const d = Array.from(pts, (v, i) => (i ? 'L' : 'M') + (8 + i * 584 / (pts.length - 1)).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  svg.innerHTML =
+    `<path d="M4 ${base.toFixed(1)} H596" stroke="#c4c4df55" stroke-dasharray="4 5"/>` +
+    `<path d="${d} V${base.toFixed(1)} H8 Z" fill="${color}" opacity=".14"/>` +
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>` +
+    `<circle cx="592" cy="${lastY.toFixed(1)}" r="4" fill="${color}"/>`;
+}
+
+function renderSimSection() {
+  if (CLOSED_BARS.length < 289) return;
+  const startMs = getSimStartMs();
+  SIM_RESULTS = runPerpReplay(CLOSED_BARS, FUNDING_MAP, startMs, LIVE_PRICE);
+  if (!SIM_RESULTS) return;
+  const accList = ['OF1', 'OF5', 'OFC'];
+  $('simCards').innerHTML = Array.from(accList, code => {
+    const r = SIM_RESULTS[code];
+    const p = r.pos;
+    const statusTag = p
+      ? `<span class="tag ${p.dir > 0 ? 'long' : 'short'}">${p.dir > 0 ? '持多 LONG' : '持空 SHORT'}</span>`
+      : '<span class="tag watch">空仓</span>';
+    const posHtml = p
+      ? `<div class="muted mono" style="margin-top:6px;line-height:1.6">开仓 $${p.entry.toFixed(1)} · 止损 <b style="color:var(--gold)">$${p.stop.toFixed(1)}</b>${p.locked ? ' (已锁+1R)' : ''}<br/>浮盈 <b style="color:${r.unNet >= 0 ? 'var(--ok)' : 'var(--bad)'}">${r.unNet >= 0 ? '+' : ''}${fmtUsd(r.unNet)} (${r.unR >= 0 ? '+' : ''}${r.unR.toFixed(2)}R)</b></div>`
+      : `<div class="muted mono" style="margin-top:6px">当前空仓 · 等待整刻 00/15/30/45 永续信号</div>`;
+    return `<div class="sim-card" style="--acc:${r.def.accent}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <b style="font-size:14px;color:${r.def.accent}">${[invalid URL]}</b>${statusTag}
+      </div>
+      <div class="sim-amt mono" style="color:${r.pnl >= 0 ? 'var(--ok)' : 'var(--bad)'}">${fmtUsd(r.equity)}</div>
+      <div class="muted mono">累计 ${r.pnl >= 0 ? '+' : ''}${fmtUsd(r.pnl)} (${fmtPct(r.retPct)}) · ${r.trades.length} 笔 · 胜率 ${(r.wr * 100).toFixed(1)}% · 回撤 ${(r.maxDd * 100).toFixed(1)}%</div>
+      ${posHtml}
+    </div>`;
+  }).join('');
+
+  const curAcc = SIM_RESULTS[SIM_ACC] || SIM_RESULTS.OF5;
+  drawSimCurve(curAcc);
+  const rev = curAcc.trades.slice().reverse();
+  $('simTradeCount').textContent = `· ${[invalid URL]} 共 ${rev.length} 笔`;
+  $('simTradesBody').innerHTML = rev.length ? Array.from(rev, h => `
+    <tr>
+      <td>${fmtCnTime(h.time)}</td>
+      <td style="color:${h.dir === 'LONG' ? 'var(--ok)' : 'var(--bad)'}">${h.dir}</td>
+      <td>$${h.entry.toFixed(1)}</td>
+      <td>$${h.exit.toFixed(1)}</td>
+      <td>${h.qty.toFixed(4)}</td>
+      <td>$${h.cost.toFixed(2)}</td>
+      <td>$${h.funding.toFixed(2)}</td>
+      <td>${h.reason}</td>
+      <td style="color:${h.netR >= 0 ? 'var(--ok)' : 'var(--bad)'}">${h.netR >= 0 ? '+' : ''}${h.netR.toFixed(2)}R</td>
+      <td style="color:${h.pnlUsd >= 0 ? 'var(--ok)' : 'var(--bad)'}">${h.pnlUsd >= 0 ? '+' : ''}$${h.pnlUsd.toFixed(2)}</td>
+    </tr>`).join('')
+    : '<tr><td colspan="10" style="text-align:center;color:#64748b">该时段内暂无已平仓交易（如有持仓见上方卡片）</td></tr>';
 }
 
 function recomputeAndRender() {
@@ -472,10 +788,10 @@ function recomputeAndRender() {
   banner.className = 'sig-banner' + (s.of === 1 ? ' sig-long' : s.of === -1 ? ' sig-short' : '');
   if (s.of === 1) {
     $('sigText').innerHTML = '<span style="color:var(--ok)">🟢 做多信号触发 LONG</span>';
-    $('sigSub').textContent = isQuarter ? '当前为 15m 整刻信号（可直接按右侧计算器开多）' : '非整刻 5m 触发，严格版请等待下一个 :00/:15/:30/:45 收盘确认';
+    $('sigSub').textContent = isQuarter ? '当前为 15m 整刻信号（可直接按计算器开多）' : '非整刻 5m 触发，严格版请等待下一个 :00/:15/:30/:45 收盘确认';
   } else if (s.of === -1) {
     $('sigText').innerHTML = '<span style="color:var(--bad)">🔴 做空信号触发 SHORT</span>';
-    $('sigSub').textContent = isQuarter ? '当前为 15m 整刻信号（可直接按右侧计算器开空）' : '非整刻 5m 触发，严格版请等待下一个 :00/:15/:30/:45 收盘确认';
+    $('sigSub').textContent = isQuarter ? '当前为 15m 整刻信号（可直接按计算器开空）' : '非整刻 5m 触发，严格版请等待下一个 :00/:15/:30/:45 收盘确认';
   } else {
     $('sigText').textContent = '⚪ 当前观望 · OF1 条件未齐';
     $('sigSub').textContent = '整刻 00 / 15 / 30 / 45 满足全部 3 个入场条件时自动亮灯';
@@ -506,6 +822,7 @@ function recomputeAndRender() {
   $('cHt').innerHTML = `${Math.round(s.hh24)} / ${Math.round(s.ll24)} ` + (s.breakSig === 1 ? '<span class="tag long">突破做多</span>' : s.breakSig === -1 ? '<span class="tag short">跌破做空</span>' : '<span class="tag watch">区间内</span>');
 
   renderPriceAndCalc();
+  renderSimSection();
 }
 
 function renderPriceAndCalc() {
@@ -573,13 +890,9 @@ function updateQuarterClock() {
 function savePrefs() {
   try {
     localStorage.setItem(PREF_KEY, JSON.stringify({
-      eq: $('eqInput').value,
-      risk: $('riskInput').value,
-      dir: $('dirSelect').value,
-      posDir: $('posDir').value,
-      posEntry: $('posEntry').value,
-      posD: $('posD').value,
-      posBest: $('posBest').value
+      eq: $('eqInput').value, risk: $('riskInput').value, dir: $('dirSelect').value,
+      posDir: $('posDir').value, posEntry: $('posEntry').value, posD: $('posD').value, posBest: $('posBest').value,
+      simRange: SIM_RANGE, simAcc: SIM_ACC
     }));
   } catch {}
 }
@@ -597,8 +910,32 @@ function loadPrefs() {
     if (d.posEntry) $('posEntry').value = d.posEntry;
     if (d.posD) $('posD').value = d.posD;
     if (d.posBest) $('posBest').value = d.posBest;
+    if (['today', '30d', '60d'].includes(d.simRange)) {
+      SIM_RANGE = d.simRange;
+      document.querySelectorAll('#simRangeSeg .pill').forEach(b => b.classList.toggle('active', b.dataset.range === SIM_RANGE));
+    }
+    if (['OF1', 'OF5', 'OFC'].includes(d.simAcc)) {
+      SIM_ACC = d.simAcc;
+      document.querySelectorAll('#simAccFilter .pill').forEach(b => b.classList.toggle('active', b.dataset.acc === SIM_ACC));
+    }
   } catch {}
 }
+
+document.querySelectorAll('#simRangeSeg .pill').forEach(btn => {
+  btn.onclick = () => {
+    SIM_RANGE = btn.dataset.range;
+    document.querySelectorAll('#simRangeSeg .pill').forEach(b => b.classList.toggle('active', b === btn));
+    savePrefs(); renderSimSection();
+  };
+});
+
+document.querySelectorAll('#simAccFilter .pill').forEach(btn => {
+  btn.onclick = () => {
+    SIM_ACC = btn.dataset.acc;
+    document.querySelectorAll('#simAccFilter .pill').forEach(b => b.classList.toggle('active', b === btn));
+    savePrefs(); renderSimSection();
+  };
+});
 
 document.querySelectorAll('#riskPills .pill').forEach(btn => {
   btn.onclick = () => {
@@ -608,9 +945,9 @@ document.querySelectorAll('#riskPills .pill').forEach(btn => {
   };
 });
 
-['eqInput', 'riskInput', 'dirSelect', 'posDir', 'posEntry', 'posD', 'posBest'].forEach(id => {
-  $(id).addEventListener('input', () => { savePrefs(); renderPriceAndCalc(); });
-  $(id).addEventListener('change', () => { savePrefs(); renderPriceAndCalc(); });
+['eqInput', 'riskInput', 'dirSelect', 'posDir', 'posEntry', 'posD', 'posBest'].forEach(elId => {
+  $(elId).addEventListener('input', () => { savePrefs(); renderPriceAndCalc(); });
+  $(elId).addEventListener('change', () => { savePrefs(); renderPriceAndCalc(); });
 });
 
 $('soundBtn').onclick = () => {
