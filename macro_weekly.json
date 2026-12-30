@@ -1,0 +1,53 @@
+{
+  "updatedAt": "2026-12-30T13:32:41.335777+00:00",
+  "weekAsOf": "2026-12-21",
+  "regime": "空头高压防御 (0.0% 趋势仓位)",
+  "macroMult": 0.0,
+  "midweekBreaker": true,
+  "spx": {
+    "weekly": 7393.4,
+    "daily": 7393.4,
+    "wma40": 7440.04,
+    "wma60": 7227.89,
+    "dev40Pct": -0.63,
+    "dev60Pct": 2.29
+  },
+  "nasdaq": {
+    "ixicWeekly": 24936.33,
+    "ixicDaily": 24936.33,
+    "ixicWma60": 24633.02,
+    "ixicDev60Pct": 1.23,
+    "ndxWeekly": 27755.77,
+    "ndxWma40": 28516.77,
+    "ndxDev40Pct": -2.67
+  },
+  "dxy": {
+    "weekly": 106.81,
+    "daily": 106.97,
+    "wma20": 102.54,
+    "wma60": 100.3,
+    "mom26wPct": 5.9,
+    "liveMom26wPct": 5.95,
+    "dxyMult": 0.53,
+    "liqDualMult": 0.38
+  },
+  "stablecoin": {
+    "mcapB": 278.67,
+    "mom13wPct": -7.98,
+    "asOf": "2026-12-30"
+  },
+  "btc": {
+    "weekly": 49282.2,
+    "live": 48644.0,
+    "wma40": 69713.3,
+    "high13w": 87395.7,
+    "dev40Pct": -29.31,
+    "above40": false
+  },
+  "of1Guidance": {
+    "mode": "空头防御 · OF1 主空",
+    "longRiskPct": 1,
+    "shortRiskPct": 5,
+    "note": "BTC 位于 40W 牛熊线下方：趋势底仓空仓防御，把 5% 风险预算交给 OF1 永续做空，做多降至 1%"
+  }
+}
