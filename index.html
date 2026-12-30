@@ -944,7 +944,7 @@ document.querySelectorAll('#riskPills .pill').forEach(btn => {
 
 $('soundBtn').onclick = () => { if (ALARM_ACTIVE) { stopAlarm(); return; }
   SOUND_ON = !SOUND_ON;
-   updateSoundBtn();  if (SOUND_ON) playOnce);
+   updateSoundBtn();  if (SOUND_ON) playOnce();
 };
 $('testBeepBtn').onclick = () => { if (ALARM_ACTIVE) stopAlarm(); else playOnce(); };
 $('refreshBtn').onclick = () => {
