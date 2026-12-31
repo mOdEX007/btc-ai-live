@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T21:28:34.818985+00:00",
+  "updatedAt": "2026-12-31T06:21:50.963203+00:00",
   "weekAsOf": "2026-12-27",
   "regime": "空头高压防御 (0.0% 趋势仓位)",
   "macroMult": 0.0,
@@ -23,22 +23,22 @@
   },
   "dxy": {
     "weekly": 106.06,
-    "daily": 106.99,
+    "daily": 107.0,
     "wma20": 102.18,
     "wma60": 100.18,
     "mom26wPct": 4.64,
-    "liveMom26wPct": 6.08,
+    "liveMom26wPct": 6.09,
     "dxyMult": 0.84,
     "liqDualMult": 0.69
   },
   "stablecoin": {
-    "mcapB": 278.68,
-    "mom13wPct": -7.98,
-    "asOf": "2026-12-30"
+    "mcapB": 278.69,
+    "mom13wPct": -7.82,
+    "asOf": "2026-12-31"
   },
   "btc": {
     "weekly": 49282.2,
-    "live": 48716.2,
+    "live": 51182.0,
     "wma40": 69713.3,
     "high13w": 87395.7,
     "dev40Pct": -29.31,
