@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-31T06:21:50.963203+00:00",
+  "updatedAt": "2027-01-01T06:54:45.107773+00:00",
   "weekAsOf": "2026-12-27",
   "regime": "空头高压防御 (0.0% 趋势仓位)",
   "macroMult": 0.0,
   "midweekBreaker": true,
   "spx": {
     "weekly": 7430.93,
-    "daily": 7331.44,
+    "daily": 7265.61,
     "wma40": 7414.42,
     "wma60": 7216.82,
     "dev40Pct": 0.22,
@@ -14,7 +14,7 @@
   },
   "nasdaq": {
     "ixicWeekly": 25187.15,
-    "ixicDaily": 24729.82,
+    "ixicDaily": 24493.17,
     "ixicWma60": 24600.82,
     "ixicDev60Pct": 2.38,
     "ndxWeekly": 28003.51,
@@ -23,22 +23,22 @@
   },
   "dxy": {
     "weekly": 106.06,
-    "daily": 107.0,
+    "daily": 107.44,
     "wma20": 102.18,
     "wma60": 100.18,
     "mom26wPct": 4.64,
-    "liveMom26wPct": 6.09,
+    "liveMom26wPct": 6.52,
     "dxyMult": 0.84,
     "liqDualMult": 0.69
   },
   "stablecoin": {
-    "mcapB": 278.69,
-    "mom13wPct": -7.82,
-    "asOf": "2026-12-31"
+    "mcapB": 278.12,
+    "mom13wPct": -8.24,
+    "asOf": "2027-01-01"
   },
   "btc": {
     "weekly": 49282.2,
-    "live": 51182.0,
+    "live": 49392.6,
     "wma40": 69713.3,
     "high13w": 87395.7,
     "dev40Pct": -29.31,
