@@ -96,6 +96,80 @@ nav{display:grid;grid-template-columns:1fr auto}.switch{grid-column:1/-1;display
 }
 @media(max-width:380px){.quote strong{font-size:18px}.ticker b{display:none}.limits span:nth-child(2){font-size:10px}article{padding:12px}#summary{padding:12px;grid-template-columns:1fr 118px}.dial{width:118px}#target{font-size:18px}#outcome{font-size:19px}.limits{font-size:10px}.limits span:nth-child(2){order:3;width:100%;text-align:center}.factor{padding:0 10px}.rail button{width:26px}.control label{font-size:12px}.ref{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{--mut:#b0bbd2;--line:#98abda31;--mint:#4ef2ba;--rose:#ff7389;--gold:#ffc870}
+#hero{background:radial-gradient(ellipse at 50% 48%,#33257870,transparent 54%),linear-gradient(114deg,#211934,#101629 50%,#102038)}
+#outcome{color:var(--mood)}#why{font-size:13px}#mode{letter-spacing:1px;color:#a7dbff}
+#factors small{font-size:13px;color:#d2dbef}.factor b{font-size:16px}
+nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:13px 10px}
+.switch{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:none;border:0;padding:0;gap:14px}
+.switch button{position:relative;isolation:isolate;overflow:hidden;--accent:#92cdff;--tone:65,136,255;display:flex;justify-content:flex-start;padding:16px 18px;gap:14px;min-height:92px;border-radius:15px;color:var(--accent);border:1px solid rgba(var(--tone),.57);background:linear-gradient(112deg,rgba(var(--tone),.26),rgba(var(--tone),.07)),#0d1222;box-shadow:inset 0 1px 0 #ffffff0d;transition:box-shadow .2s,transform .2s}
+.switch [data-preset=bull]{--accent:#55f6bf;--tone:14,202,150}
+.switch [data-preset=divergent]{--accent:#ffd38b;--tone:246,156,44}
+.switch button:before{position:absolute;content:"";inset:0;z-index:-1;background:radial-gradient(ellipse at 96% 115%,rgba(var(--tone),.24),transparent 62%)}
+.switch button[aria-pressed=true],.switch button:hover{border-color:var(--accent);background:linear-gradient(114deg,rgba(var(--tone),.49),rgba(var(--tone),.14)),#0d1425;box-shadow:0 0 0 1px var(--accent),inset 0 1px 15px rgba(var(--tone),.14),0 4px 20px rgba(var(--tone),.16)}
+.switch button:hover{transform:translateY(-2px)}.switch button:active{transform:translateY(1px)}
+.switch .sceneIcon{width:44px;height:44px;border-radius:13px;padding:9px;border:1px solid rgba(var(--tone),.65);background:rgba(var(--tone),.18);flex:none;display:block}
+.switch .sceneArt{position:absolute;width:37%;height:65%;bottom:-5px;right:-6px;z-index:-1;opacity:.45;display:block;mask-image:linear-gradient(90deg,transparent,#000 66%)}
+.switch .copy{display:grid;gap:2px;text-align:left}
+.copy b{font-size:clamp(17px,1.9vw,21px);font-weight:750;letter-spacing:.6px}
+.copy small{font-size:12px;color:#e2e7f6;font-weight:400;text-shadow:0 1px 4px #12192f}
+.choice{position:absolute;right:15px;top:14px;width:19px;height:19px;border:1.5px solid currentColor;border-radius:100%;display:grid;place-items:center}
+[aria-pressed=true] .choice{background:var(--accent);box-shadow:0 0 12px rgba(var(--tone),.65)}
+[aria-pressed=true] .choice:after{content:"";width:8px;height:4px;border-left:2px solid #091424;border-bottom:2px solid #091424;transform:translateY(-1px) rotate(-45deg)}
+.guide{display:flex;justify-content:flex-start;gap:18px}.guide b{font-size:14px;color:#f1f4ff;font-weight:650;display:block}
+#help,#reset{display:inline-flex;gap:7px;font-size:13px;font-weight:600;padding:8px 14px;border-radius:9px;grid-area:auto;color:#dedffa;background:#1c233b}
+#help{background:#3b2b1e;color:#ffdb92;border:1px solid #efb86678}#help:hover,#help[aria-expanded=true]{border-color:#ffd18b;background:#573b1e}
+#manual{border:1px solid #e8c07852;background:linear-gradient(110deg,#262538,#131b30);border-radius:14px;padding:18px 20px}
+#manual h2{font-size:17px;color:var(--gold)}#manual h3{color:#e6efff;font-size:14px;margin-bottom:3px}
+#manual p{font-size:13px;color:#becce1;line-height:1.8}
+#manual .steps{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;margin-top:14px}
+#manual .example{padding:10px 14px;margin-top:14px;background:#11182c;border-radius:9px;color:#e2eaff}
+article{background:radial-gradient(ellipse at 5% 0,color-mix(in srgb,var(--c) 10%,transparent),transparent 60%),linear-gradient(135deg,#1a2231,#111828);border-color:color-mix(in srgb,var(--c) 26%,#172336);padding:18px 20px;display:flex;flex-direction:column}
+article:before{height:2px;width:78%;left:4%;opacity:.9}.ticker h3{font-size:18px}.ticker b{letter-spacing:1px}.badge{font-size:12px;padding:3px 9px;border:1px solid color-mix(in srgb,currentColor 34%,transparent)}
+.coin{width:37px;height:37px}.coin svg{width:25px;height:25px}
+.role{color:#c3cfe4;font-size:13px;letter-spacing:.25px;margin-top:7px}
+.quote{background:#080f1d87;border-radius:11px;margin:12px 0 9px;padding:10px 14px}
+.quote small{color:#b7c1da}.quote strong{font-size:clamp(18px,2.4vw,26px)}
+.ref{border:0;padding:2px 2px 0;line-height:1.6}.ref b{font-size:13px}.ref em{font-size:13px}
+.reading{margin:11px 0 0;padding:10px 12px 11px;border:1px solid #bac9fc17;border-radius:10px;line-height:1.7;background:#0b1120ad;font-size:13px;color:#c8d3e9}
+.reading strong{font-size:13px;font-weight:600;color:#edf3ff}.reading b{color:var(--c)}.reading .line{gap:4px 9px}
+.reading p+p{margin-top:6px}.reading em{font:600 13px var(--mono)}
+.interpret{padding-top:8px;margin-top:8px;border-top:1px solid var(--line)}
+.scale{position:relative;display:flex;gap:3px;margin:12px 0 9px;line-height:1.4}
+.scale span{flex:1;text-align:center;padding:8px 0 5px;border-radius:2px 2px 5px 5px;position:relative;color:var(--z);font-size:13px}
+.scale span:before{position:absolute;content:"";top:0;left:0;right:0;height:5px;border-radius:2px;background:var(--z);opacity:.65}
+.scale span.on{background:color-mix(in srgb,var(--z) 15%,transparent);font-weight:700}
+.scale span.on:before{opacity:1;box-shadow:0 1px 8px color-mix(in srgb,var(--z) 34%,transparent)}
+.scale span.on:after{content:"";position:absolute;width:7px;height:7px;left:calc(50% - 5px);top:-3px;border-radius:50%;background:var(--z);border:2px solid #fff;box-shadow:0 0 5px var(--z)}
+.scale small{display:block;font:11px/1.6 var(--mono);color:#d8e1f3}
+.scale span:nth-child(1){--z:var(--mint)}.scale span:nth-child(2){--z:#8acbff}.scale span:nth-child(3){--z:var(--gold)}.scale span:nth-child(4){--z:var(--rose)}
+.meter{background:#273149;border-radius:3px;height:6px;margin:9px 0 5px;position:relative}
+.meter:before{content:"";display:block;width:var(--width);height:100%;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 35%,#162633),var(--c))}
+.meter i{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff}
+.meterLabels{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--mut);margin:8px 0 9px}
+.knobs{margin-top:auto}.control{border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+.control+.control{padding-top:2px;margin-top:9px;border-top:0}
+.control label{font-size:13px}.limits{color:#b1bfd6}.limits span:nth-child(2){font-size:12px}
+.sim .quote div+div small{color:var(--gold)}
+@media(max-width:960px){.switch button{gap:9px;padding:12px}.switch .sceneIcon{width:34px;height:34px;padding:6px}.switch .sceneArt{width:31%;height:52%}.choice{top:10px;right:10px;width:16px;height:16px}.copy small{font-size:11px}article{padding:14px}.ticker h3{font-size:16px}.quote{padding:9px}.reading{font-size:12px}.ticker b{font-size:10px}.badge{padding:3px 6px}.ref b,.ref em{font-size:12px}}
+@media(max-width:760px){.switch{gap:9px}.switch button{flex-direction:column;align-items:flex-start;gap:3px;min-height:82px}.switch .sceneIcon{width:24px;height:24px;padding:0;background:none;border:0}.switch .sceneArt{width:57%;height:45%;opacity:.25}.guide b{display:none}#manual .steps{grid-template-columns:1fr}}
+@media(max-width:700px){nav{grid-template-columns:1fr 1fr;gap:9px}.guide{grid-column:1/-1;grid-row:3;justify-content:space-between;gap:3px}.guide b{display:block;font-size:12px}.switch{gap:7px}.switch button{padding:10px 6px;min-height:85px;align-items:center;gap:4px;border-radius:10px}.switch .copy{text-align:center}.copy b{font-size:14px;letter-spacing:0}.copy small{font-size:10px}.choice{width:12px;height:12px;right:6px;top:6px}[aria-pressed=true] .choice:after{width:5px;height:3px}.switch .sceneIcon{width:22px;height:22px}.switch .sceneArt{height:38%;width:82%;opacity:.17}.legend{font-size:11px}#help,#reset{padding:8px 6px}#manual{padding:14px}.ticker b{display:inline}.quote strong{font-size:20px}.reading{font-size:13px}.role{font-size:12px}.factor b{font-size:14px}.factor small{font-size:12px}.limits span:nth-child(2){font-size:10px}.rail button{height:30px;width:30px}.limits{margin:0 39px}}
+@media(max-width:380px){article{padding:12px}.quote strong{font-size:18px}.quote>div+div{padding-left:9px}.quote{gap:9px}.coin{width:29px;height:29px}.coin svg{width:20px;height:20px}.badge{font-size:11px}.reading{font-size:12px;padding:9px}.scale small{font-size:10px}.scale span{font-size:12px}.copy small{font-size:10px}.switch button{padding-inline:2px}.limits span:nth-child(2){order:0;width:auto}.limits{margin:0 28px}.feedback{right:10px;top:9px}}
+@media(max-width:330px){.ticker b,.guide b{display:none}.quote strong{font-size:16px}.choice{right:4px;top:4px}.copy b{font-size:13px}.copy small{display:none}.switch button{min-height:63px}.switch{gap:5px}.limits{margin:0 15px}.reading{padding:7px}.scale small{font-size:9px}}
+
+#stamp{word-break:keep-all;line-break:strict;text-wrap:pretty}
+.ref em{margin-left:4px}.reading{font-variant-numeric:tabular-nums}
+#read-dxy .interpret{min-height:2.4em}
+.quick{display:grid;gap:7px;grid-template-columns:repeat(3,1fr);margin-top:8px}
+.quick button{background:#121c2c;border:1px solid #ebc47b47;color:var(--gold);padding:7px 3px;font-size:12px}
+.quick button:hover{background:#453629}
+#testBtc{margin-top:16px;font-size:13px;color:#dce3f1}
+#testBtc small{margin-left:8px}
+#read-btc .meter{background:linear-gradient(90deg,#414960,#313d56)}
+#read-btc .meter i{box-shadow:0 0 7px white}
+#read-ndx .interpret{padding-top:6px}
+#why{min-height:1.5em}
+@media(max-width:700px){.quick button{font-size:11px}#stamp{text-wrap:wrap;word-break:normal}}
 </style>
 <main>
 <header class="row"><div><h1>四资产共振 · 周线推演沙盒</h1><p id="stamp" role="status">正在读取宏观数据…</p></div>
@@ -116,13 +190,28 @@ nav{display:grid;grid-template-columns:1fr auto}.switch{grid-column:1/-1;display
 </section>
 <nav>
 <div class="switch" aria-label="选择场景">
-<button data-preset="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 13h5l4-9 4 16 3-7h4"/></svg>确认周线</button>
-<button data-preset="bull"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 18 7-8 4 4 8-9m-7 0h7v7"/></svg>牛市共振</button>
-<button data-preset="divergent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h6l9-8m-6 0h7v6M9 12l10 8m-6 0h6v-6"/></svg>宏观分化</button>
+<button data-preset="live"><svg class="sceneIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 13h5l4-9 4 16 3-7h4"/></svg><span class="copy"><b>确认周线</b><small>还原后台数据</small></span><span class="choice" aria-hidden="true"></span>
+ <svg class="sceneArt" viewBox="0 0 125 75" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 43h20l9-17 10 24 9-14 8 7h13l7-21 12 30 9-19 6 10h24"/><path opacity=".32" transform="translate(0 7)" d="M4 43h20l9-17 10 24 9-14 8 7h13l7-21 12 30 9-19 6 10h24"/></svg></button>
+<button data-preset="bull"><svg class="sceneIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 18 7-8 4 4 8-9m-7 0h7v7"/></svg><span class="copy"><b>牛市共振</b><small>模拟同步走强</small></span><span class="choice" aria-hidden="true"></span>
+ <svg class="sceneArt" viewBox="0 0 125 75" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M0 61l26-19 15 6 22-21 16 7L111 7m-18 0h18v18"/><path opacity=".32" transform="translate(0 7)" d="M0 61l26-19 15 6 22-21 16 7L111 7m-18 0h18v18"/></svg></button>
+<button data-preset="divergent"><svg class="sceneIcon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h6l9-8m-6 0h7v6M9 12l10 8m-6 0h6v-6"/></svg><span class="copy"><b>宏观分化</b><small>模拟走势分化</small></span><span class="choice" aria-hidden="true"></span>
+ <svg class="sceneArt" viewBox="0 0 125 75" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M0 39h26Q51 38 62 26L83 8l11 5 27-10M26 39Q49 38 63 49l16 12 11-5 31 12"/><path opacity=".32" transform="translate(0 7)" d="M0 39h26Q51 38 62 26L83 8l11 5 27-10M26 39Q49 38 63 49l16 12 11-5 31 12"/></svg></button>
 </div>
-<div class="row guide"><b>拖动滑杆推演</b><div class="legend"><span>周线基准</span><span>关键位置</span></div></div>
+<div class="row guide"><b>拖动滑杆推演</b><div class="legend"><span>滑杆基准</span><span>关键位置</span></div></div>
+<button id="help" aria-controls="manual" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>使用说明</span></button>
 <button id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 0 6"/></svg>一键复位</button>
 </nav>
+<section id="manual" hidden aria-labelledby="manualTitle">
+<div class="row"><h2 id="manualTitle">怎样看这四张卡</h2><button id="closeHelp">收起说明 ↑</button></div>
+<div class="steps">
+<div><h3>01　先选场景</h3><p>「确认周线」还原后台记录。「牛市共振」和「宏观分化」载入两组假设。拖动滑杆切换到自定义推演，点击「一键复位」返回最新确认周线。</p></div>
+<div><h3>02　看 BTC 能否参与</h3><p>40W 是最近 40 根完整周线收盘价的平均值。BTC 周收盘必须高于它，趋势仓位才可能大于零。13 周高点用于观察突破，不参与本模型的仓位计算。</p></div>
+<div><h3>03　看美元有没有压低仓位</h3><p>26 周动量是美元指数相对 26 周前的涨跌幅。动量不超过 4% 时乘数为 1，达到 8% 时为 0。中间每增加 1 个百分点，美元乘数降低 0.25。20 周、60 周均线仅作参考。</p><p>仅在 4% 与 8% 之间，稳定币市值的 13 周涨幅大于 3% 时加 0.15，负增长时减 0.15，其他情况不调整。综合流动性限定在 0 至 1。</p></div>
+<div><h3>04　看美股能否相互确认</h3><p>标普与纳指 100 都高于各自 40 周均线，股指乘数为 1。否则看标普与纳综是否都高于各自 60 周均线，都高于时为 0.60，其余为 0.25。</p><p>最新 BTC 低于 40 周均线的 95%，或最新美元动量达到 8%，防御乘数降为 0.50。推演时用假设值检查这两项。</p></div>
+</div>
+<p class="example"><strong>试一次</strong>　选择「牛市共振」，把美元 26 周动量从 −2% 拉到 8%，观察综合流动性和仓位表盘。再点「一键复位」。整个过程只改变沙盒。</p>
+</section>
+
 <div id="cards"></div>
 <footer><p>最新行情取自每日快照。拖动任一滑杆即可试算，均线与稳定币数据保持不变，推演不写入 OF1。</p>
 <details><summary>查看周线口径和推演规则</summary><p>完整周线在 UTC 周一切换。美股与美元休市时沿用最近交易日。BTC 快照使用现货价。周线模式直接采用后台结果，周中防御参考最新 BTC 与美元动量。推演模式改用假设值，美元点位与 26 周动量依照该周基准同步变化。</p><p>BTC 周收盘需要高于 40 周均线。仓位由股指、综合流动性和防御乘数相乘得出。综合流动性已包含美元与稳定币调整，美元乘数不再单独相乘。</p></details></footer>
@@ -132,12 +221,12 @@ const $=id=>document.getElementById(id),num=(v,n=2)=>v.toLocaleString('en-US',{m
 const names={spx:'标普 500',ndx:'纳指 100',ixic:'纳斯达克综合',dxy:'美元指数',roc:'美元 26 周动量 (%)',btc:'比特币'}
 let m,base,x,mode='live',pending,lastError=''
 const embedded=parent!==window
-function enable(ok){document.querySelectorAll('button:not(#reload)').forEach(b=>b.disabled=!ok)}
+function enable(ok){document.querySelectorAll('button:not(#reload):not(#help):not(#closeHelp)').forEach(b=>b.disabled=!ok)}
 enable(false)
 function stamp(){
  const date=new Date(m.updatedAt),stale=Date.now()-date>36*3600000
  $('stamp').className=lastError||stale||pending?'gold':''
- $('stamp').textContent=[lastError,stale?'数据超过 36 小时未更新':'',pending?'有新快照，一键复位后应用':'','周线截至 '+m.weekAsOf+'（UTC）','快照采集 '+new Date(m.updatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' 北京时间'].filter(Boolean).join(' · ')
+ $('stamp').textContent=[lastError,stale?'数据超过 36 小时未更新':'',pending?'有新快照，一键复位后应用':'','周线截至 '+m.weekAsOf+'（UTC）','快照 '+new Date(m.updatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' 北京时间'].filter(Boolean).join(' · ')
 }
 function accept(v){
  if(!v||!Number.isFinite(Date.parse(v.updatedAt))||!v.weekAsOf)throw Error()
@@ -148,7 +237,7 @@ function accept(v){
  base={spx:m.spx.weekly,ndx:m.nasdaq.ndxWeekly,ixic:m.nasdaq.ixicWeekly,dxy:m.dxy.weekly,roc:m.dxy.mom26wPct,btc:m.btc.weekly}
  if(!$('cards').children.length)initPanel();enable(true);stamp();setMode('live')
 }
-function roc(d){return (d/base.dxy*(100+base.roc)-100)}
+function roc(d){return +(d/base.dxy*(100+base.roc)-100).toFixed(9)}
 function setMode(k){
  document.querySelector('.adjusting')?.classList.remove('adjusting');mode=k;if(k==='live'&&pending)return accept(pending)
  x={...base}
@@ -192,19 +281,71 @@ function controls(k){
  <button data-key="${k}" data-inc="1" aria-label="${title[k]}增加 ${step}">+</button></div>
  <div class="limits line"><span></span><span></span><span></span></div></div>`
 }
+function guide(open){
+ $('manual').hidden=!open
+ $('help').setAttribute('aria-expanded',open)
+ $('help').querySelector('span').textContent=open?'收起说明':'使用说明'
+}
+$('help').onclick=()=>guide($('manual').hidden)
+$('closeHelp').onclick=()=>{guide(false);$('help').focus({preventScroll:true})}
+const roles={dxy:'看美元对流动性的影响，重点看 26 周动量。',btc:'先看周收盘能否站上 40 周均线，再看仓位。',spx:'看美股整体风险偏好，需要纳斯达克同步确认。',ndx:'纳指 100 看强度，纳综看支撑。两条线可以单独推演。'}
 function initPanel(){
  $('silkLines').innerHTML=Array.from({length:48},(_,i)=>{
  const j=i/47
  return `<path d="M0 ${100+j*75} C140 ${-45+j*85} 175 ${245-j*145} 315 ${102+j*16} S475 ${-34+244*j} 565 ${101-j*40} Q640 ${200-130*j} 700 80" stroke-width="${i%12===0?1.7:.8}" opacity="${.28+.42*Math.pow(Math.cos(j*6),2)}"/>`
  }).join('')
  $('ticks').innerHTML=Array.from({length:41},(_,i)=>`<path transform="rotate(${i*4.5} 120 112)" d="M33 112h${i%5?4:10}" stroke-width="${i%5?1:2}"/>`).join('')
- $('cards').innerHTML=groups.map(([id,label,symbol,color,icon,keys])=>`
+ $('cards').innerHTML=[groups[3],groups[1],groups[0],groups[2]].map(([id,label,symbol,color,icon,keys])=>`
  <article style="--c:${color}" id="card-${id}">
  <div class="row"><div class="ticker"><span class="coin"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">${icon}</svg></span><h3>${label}</h3><b>${symbol}</b></div><small class="badge" id="badge-${id}"></small></div>
+ <p class="role">${roles[id]}</p>
  <div class="quote"><div><small>${id==='btc'?'最新现货快照':id==='ndx'?'纳综最新日线':'最新日线'}</small><strong id="latest-${id}"></strong></div><div><small id="type-${id}"></small><strong id="price-${id}"></strong></div></div>
  <div id="ref-${id}" class="ref"></div>
- ${keys.map(controls).join('')}
+ <div class="reading" id="read-${id}"></div>
+ <div class="knobs">${id==='btc'?'<div id="testBtc">快速推演<small>只改变 BTC 假设价</small><div class="quick"><button data-trial="below">低于 40W 6%</button><button data-trial="above">高于 40W 1%</button><button data-trial="high">13 周高点</button></div></div>':''}${keys.map(controls).join('')}</div>
  <div class="feedback"></div></article>`).join('')
+}
+function explain({s,n,d,b,sim,eq,dollar,liq,brake,above,stable}){
+ const status=(v,ma)=>v>ma?'<em class="good">站上</em>':'<em class="bad">未站上</em>'
+ const field=(a,v)=>'<div class="line"><span>'+a+'</span><strong>'+v+'</strong></div>'
+ const phase=sim?'推演':'周线'
+ const zone=r=>r<0?0:r<=4?1:r<8?2:3
+ const bands=['顺风','中性','降档','熔断']
+ const z=zone(x.roc)
+ const tag=['good','good','gold','bad'][z]
+ const mood=r=>bands[zone(r)]
+ const bandTip=['美元走弱，美元乘数保持 1。','动量不超过 4%，美元乘数保持 1。','动量每增加 1 个百分点，美元乘数下降 0.25。','动量达到 8% 或更高，综合流动性归零。'][z]
+ const correction=+(liq-dollar).toFixed(2)
+ const st=Number.isFinite(stable)?pct(stable):'暂无'
+ const note=correction>0?'上调 '+num(correction):correction<0?'下调 '+num(-correction):'不调整'
+ $('badge-dxy').className='badge '+tag
+ $('badge-dxy').textContent=bands[z]+' · ×'+num(dollar)
+ $('ref-dxy').innerHTML=maText('20W',d.wma20)+maText('60W',d.wma60)
+ $('read-dxy').innerHTML=field('26 周动量 · '+phase,'<em class="'+tag+'">'+pct(x.roc)+'　'+bands[z]+'</em>')+
+ '<div class="scale">'+bands.map((t,i)=>'<span class="'+(i===z?'on':'')+'">'+t+'<small>'+['&lt; 0%','0–4%','4–8%','≥ 8%'][i]+'</small></span>').join('')+'</div>'+
+ field('最新动量参考',pct(d.liveMom26wPct)+' · '+mood(d.liveMom26wPct))+
+ '<div class="interpret">'+bandTip+'</div>'+field('稳定币 13 周 '+st,note)+field('美元 → 综合流动性','<b>×'+num(dollar)+' → ×'+num(liq)+'</b>')
+ function maText(k,v){return '<span>'+k+' <b>'+num(v)+'</b> '+status(x.dxy,v)+'</span>'}
+ const threshold=b.wma40*.95
+ const checkBTC=sim?x.btc:b.live,checkDollar=sim?x.roc:d.liveMom26wPct
+ const reason=[checkBTC<threshold?'BTC 低于防御线':'',checkDollar>=8?'美元动量达到 8%':''].filter(Boolean)
+ const dist=b.wma40/x.btc-1
+ const sign=above?'高出均线 '+num(x.btc-b.wma40,1):dist===0?'恰好触线，尚未站上':'距均线 '+num(b.wma40-x.btc,1)
+ const range=Math.max(x.btc,b.wma40*1.25)
+ $('read-btc').innerHTML=field('40 周均线 · '+phase,'<em class="'+(above?'good':'bad')+'">'+sign+'</em>')+
+ '<div class="meter" style="--width:'+x.btc/range*100+'%"><i style="left:'+b.wma40/range*100+'%"></i></div>'+
+ '<div class="meterLabels"><span>0</span><span>白线 40W · '+num(b.wma40,1)+'</span></div>'+
+ '<p>'+(above?'BTC 已满足趋势条件，继续看股指和流动性。':dist===0?'周收盘必须高于均线，趋势仓位才可能大于零。':'还需上涨约 '+num(dist*100)+'% 才触及均线。周收盘高于均线后才计算趋势仓位。')+'</p>'+
+ '<div class="interpret">'+field('防御线 · 40W × 95%',num(threshold,1))+field(sim?'推演防御':'周中防御','<em class="'+(brake?'gold':'good')+'">'+(brake?'减半 ×0.50':'正常 ×1.00')+'</em>')+
+ '<p>'+(brake?(reason.join('，')||'后台防御条件已触发')+'。':'BTC 和美元均未触发减半条件。')+'</p></div>'
+ const fast=x.spx>s.wma40&&x.ndx>n.ndxWma40,slow=x.spx>s.wma60&&x.ixic>n.ixicWma60
+ $('read-spx').innerHTML=field('强势条件 · 两者均高于 40W',fast?'<em class="good">通过</em>':'<em class="bad">未通过</em>')+
+ field('标普 '+status(x.spx,s.wma40),'纳指 100 '+status(x.ndx,n.ndxWma40))+
+ '<div class="interpret">'+field('支撑条件 · 两者均高于 60W',slow?'<em class="good">通过</em>':'<em class="bad">未通过</em>')+
+ field('标普 '+status(x.spx,s.wma60),'纳综 '+status(x.ixic,n.ixicWma60))+'</div>'+
+ '<div class="interpret">'+field('股指乘数','<b>×'+num(eq)+'</b>')+(fast?'强势条件成立，使用完整股指权重。':slow?'强势条件未满足，但两条支撑都守住了。':'两组条件均未通过，股指权重降至四分之一。')+'</div>'
+ $('read-ndx').innerHTML=field('纳指 100 · '+phase,num(x.ndx))+'<div class="interpret"></div><p><b>纳指 100（NDX）</b> 与标普一起看 40 周均线。'+(x.ndx>n.ndxWma40?'已站上，需与标普共同确认。':'尚未站上，股指乘数不能达到 1。')+'</p>'+
+ '<p><b>纳综（IXIC）</b> 与标普一起看 60 周均线。'+(fast?'强势条件已通过，暂不影响乘数。':slow?'两者都守住支撑，股指乘数为 0.60。':'两者未能同时守住支撑，股指乘数为 0.25。')+'</p>'
 }
 function paint({s,n,d,b,sim,eq,dollar,liq,brake,above,mult,label}){
  document.body.classList.toggle('sim',sim)
@@ -228,7 +369,8 @@ function paint({s,n,d,b,sim,eq,dollar,liq,brake,above,mult,label}){
  quote('spx',s.daily,x.spx,x.spx>s.wma40?'站上 40W':'未越 40W',x.spx>s.wma40?'good':'bad',ma('40W',s.wma40,x.spx)+ma('60W',s.wma60,x.spx))
  quote('btc',b.live,x.btc,above?'站上 40W':'未越 40W',above?'good':'bad',ma('40W',b.wma40,x.btc)+'<span>13 周高 <b>'+num(b.high13w,1)+'</b></span>')
  quote('ndx',n.ixicDaily,x.ixic,x.ndx>n.ndxWma40?'NDX 强势':'NDX 偏弱',x.ndx>n.ndxWma40?'good':'bad',ma('NDX 40W',n.ndxWma40,x.ndx)+ma('IXIC 60W',n.ixicWma60,x.ixic))
- quote('dxy',d.daily,x.dxy,'美元 ×'+num(dollar),dollar>=1?'good':dollar?'gold':'bad','<span>20W <b>'+num(d.wma20)+'</b>　60W <b>'+num(d.wma60)+'</b></span><span>最新动量 <b>'+pct(d.liveMom26wPct)+'</b></span>')
+ quote('dxy',d.daily,x.dxy,'','','')
+ explain({s,n,d,b,sim,eq,dollar,liq,brake,above,stable:m.stablecoin?.mom13wPct})
  document.querySelectorAll('[data-preset]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.preset===mode))
  const pivot={spx:s.wma40,ndx:n.ndxWma40,ixic:n.ixicWma60,btc:b.wma40,dxy:d.wma20,roc:8}
  const span={spx:.13,ndx:.16,ixic:.16,btc:.40}
@@ -236,13 +378,13 @@ function paint({s,n,d,b,sim,eq,dollar,liq,brake,above,mult,label}){
  const r1=Math.max(12,Math.ceil(base.roc)+8)
  const toPrice=v=>base.dxy*(100+v)/(100+base.roc)
  for(const k in names){
- const el=$('sb-'+k),track=el.parentNode,mark=pivot[k],v=x[k],w=base[k],step=steps[k]
+ const el=$('sb-'+k),track=el.parentNode,mark=pivot[k],v=x[k],w=base[k]
  let min,max
  if(k==='roc'){min=r0;max=r1}
  else if(k==='dxy'){min=toPrice(r0);max=toPrice(r1)}
  else{
  const unit=k==='btc'?1000:100
- min=Math.floor(Math.min(w*(1-span[k]),mark*.91)/unit)*unit
+ min=Math.max(0,Math.floor(Math.min(w*(1-span[k]),mark*.91,k==='btc'?b.high13w:Infinity)/unit)*unit)
  max=Math.ceil(Math.max(w*(1+span[k]),mark*1.18,k==='btc'?b.high13w*1.06:0,k==='spx'?s.wma60*1.1:0)/unit)*unit
  }
  if(+el.min!==min||!el.min)el.min=min
@@ -263,7 +405,7 @@ function paint({s,n,d,b,sim,eq,dollar,liq,brake,above,mult,label}){
 let flashTimeout
 function change(k,value){
  const el=$('sb-'+k)
- mode='custom';x[k]=Math.min(+el.max,Math.max(+el.min,value))
+ mode='custom';x[k]=Math.min(+el.max,Math.max(+el.min,+value.toFixed(k==='btc'?1:2)))
  if(k==='dxy')x.roc=roc(x.dxy)
  if(k==='roc')x.dxy=base.dxy*(100+x.roc)/(100+base.roc)
  render()
@@ -275,7 +417,8 @@ function change(k,value){
 }
 $('cards').oninput=e=>change(e.target.id.slice(3),+e.target.value)
 $('cards').onclick=e=>{
- const {key,inc}=e.target.dataset
+ const {key,inc,trial}=e.target.dataset
+ if(trial)return change('btc',trial==='high'?m.btc.high13w:m.btc.wma40*(trial==='above'?1.01:.94))
  if(key)change(key,+(x[key]+steps[key]*inc).toFixed(2))
 }
 $('cards').onkeydown=e=>{
