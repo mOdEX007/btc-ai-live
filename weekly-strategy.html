@@ -1,22 +1,131 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>四资产周线宏观共振与 BTC 策略</title>
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四资产共振 · 周线推演沙盒</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#f1f4ff;background:#0c0f19;font:14px/1.6 system-ui,sans-serif;--dim:#a7b2ca;--line:#2a3247;--mint:#51dfba;--gold:#ffca72}main{padding:14px;display:grid;gap:12px}
-header,article,section{padding:16px;background:#151b28;border:1px solid var(--line);border-radius:14px;min-width:0}
-header{background:linear-gradient(120deg,#1d2138,#111926)}.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}nav{justify-content:flex-start;margin:12px 0}h2,h3,p{margin:0}h2{font-size:18px}h3{font-size:15px}small,p,label{color:var(--dim);font-size:12px}button{border:1px solid #354158;background:#101624;color:#c2cde2;border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}button:hover,button[aria-pressed=true]{color:#8aeafe;background:#183245;border-color:#508da8}button:disabled{opacity:.5;cursor:default}.gold,#mode{color:var(--gold)}.good{color:var(--mint)}.bad{color:#ff8291}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.number{font:bold 24px/1.6 ui-monospace,monospace;font-variant-numeric:tabular-nums}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.metrics>div{background:#0c1220;border-radius:9px;padding:10px}.metrics b{display:block;font:600 clamp(16px,2.1vw,22px)/1.6 monospace}.metrics>div:first-child b{color:#85e6ff}article p{margin-top:7px;font-size:13px}#outcome{font-weight:700;font-size:16px}input{width:100%;accent-color:#65d7df}output{color:#fff;font:bold 14px monospace}label{display:block;margin-top:6px}#drawer{border-color:#776046}#summary{margin:6px 0}#mode{font-size:13px}#stamp{overflow-wrap:anywhere}[hidden]{display:none!important}
-@media(max-width:660px){.grid{grid-template-columns:1fr}main{padding:4px}header,article,section{padding:11px}button{padding:6px 8px}.metrics{gap:4px}.metrics>div{padding:6px}h2{font-size:16px}}
+:root{color-scheme:dark;--mut:#a4abc9;--soft:#c7cfea;--line:#9eaef426;--mint:#58edc2;--rose:#ff859e;--gold:#ffce82;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--mood:var(--rose)}
+*{box-sizing:border-box}
+body{margin:0;background:#0e0f22;color:#f3f5ff;font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{max-width:1170px;margin:auto;padding:4px;display:grid;gap:13px}
+button,input{font:inherit;color:inherit;margin:0}
+button{display:inline-flex;justify-content:center;align-items:center;gap:6px;background:#1c203a;border:1px solid var(--line);border-radius:9px;padding:8px 13px;font-size:13px;font-weight:550;cursor:pointer;transition:background .2s,border-color .2s;white-space:nowrap}
+button:hover{border-color:#a9acde88;background:#2b3150}button:active{transform:translateY(1px)}button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible{outline:2px solid #b7deff;outline-offset:3px}
+button svg{width:16px;height:16px}h1,h2,h3,p{margin:0}svg{display:block}
+.row,nav,.line,.ticker,.quote,.switch,.rail{display:flex;align-items:center;gap:10px}
+.row,nav,.line{justify-content:space-between;flex-wrap:wrap}h1{font-size:20px;letter-spacing:.5px}
+#stamp,small,footer,#why,.guide{color:var(--mut);font-size:12px}
+#stamp.gold,.gold{color:var(--gold)}.good{color:var(--mint)}.bad{color:var(--rose)}
+header{padding:4px 1px 0}#stamp{margin-top:3px}
+#hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #9691f744;border-radius:18px;background:radial-gradient(ellipse at 56% 70%,#29256588,transparent 55%),linear-gradient(114deg,#201b42 0%,#151635 52%,#101b34)}
+#hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#acb4ee33 .75px,transparent 1px);background-size:15px 15px;mask-image:linear-gradient(90deg,transparent,#000 61%,transparent);z-index:-1}
+#flow{width:66%;height:100%;position:absolute;right:9%;z-index:-1;opacity:.93;mask-image:linear-gradient(90deg,transparent 2%,#000 35%,#000 70%,transparent 98%)}
+#flow .ribbon{animation:sway 11s ease-in-out infinite alternate;transform-origin:center}
+@keyframes sway{to{transform:translateY(-9px) scaleY(1.14)}}
+#summary{padding:12px 28px;display:flex;justify-content:space-between;align-items:center;min-height:166px;gap:10px}
+#mode{display:inline-flex;align-items:center;gap:8px;color:#b6c2ff;font-size:12px;font-weight:600}
+#mode:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 11px currentColor}
+.sim #mode{color:var(--gold)}
+#outcome{font-size:clamp(24px,3.2vw,36px);line-height:1.35;font-weight:800;letter-spacing:1px;margin:7px 0;color:#fff;text-shadow:0 2px 16px #15102b}
+#why{color:#d1d6ee;max-width:370px;text-wrap:balance;text-shadow:0 1px 6px #13162a}
+.dial{width:222px;position:relative;flex-shrink:0;color:var(--mood);font:12px var(--mono)}
+.dial svg{width:100%;overflow:visible}
+#needle{transition:transform .24s ease-out;transform-origin:120px 112px;filter:drop-shadow(0 0 5px currentColor)}
+#target,.dial span{position:absolute;text-align:center;left:0;width:100%}
+#target{top:48%;font:bold 32px var(--mono);letter-spacing:-1.6px}
+.dial span{top:78%;font:12px/1.2 system-ui;color:#e3e7ff}
+#factors{display:grid;grid-template-columns:repeat(4,1fr);background:#080b1c70;border-top:1px solid var(--line);padding:14px 0}
+.factor{padding:0 22px;min-width:0}.factor+.factor{border-left:1px solid var(--line)}
+.factor b{font:600 15px var(--mono);color:var(--c)}
+.bar{height:4px;border-radius:4px;background:#d6ddff17;margin-top:9px;overflow:hidden}
+.bar:before{content:"";display:block;height:100%;width:var(--w);background:var(--c);border-radius:inherit;transition:width .18s}
+nav{gap:8px;margin:3px 0 0}.switch{gap:3px;border:1px solid var(--line);border-radius:11px;background:#090b1c;padding:3px}
+.switch button{border:1px solid transparent;background:none;color:#b2b9d8;padding:7px 13px;font-size:13px;border-radius:8px}
+.switch button:hover{color:white;background:#20243c}
+.switch [aria-pressed=true]{background:linear-gradient(115deg,#52438d,#334c82);color:white;border-color:#a9a2fc55}
+#reset{color:#cbcbfc;background:transparent}#reset:hover{background:#222642}
+.guide{gap:6px}.guide b{font-weight:500;color:#cad4ed}
+.legend{display:flex;gap:16px;align-items:center;font-size:12px;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span:before{content:"";display:block;background:#fff;width:2px;height:10px}
+.legend span+span:before{width:7px;height:7px;transform:rotate(45deg);background:var(--gold)}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+article{position:relative;background:linear-gradient(119deg,color-mix(in srgb,var(--c) 8%,#14162b),#13162b 64%);border:1px solid color-mix(in srgb,var(--c) 19%,#22243c);border-radius:16px;padding:17px 20px;min-width:0}
+article:before{content:"";position:absolute;top:-1px;left:8%;width:54%;height:1px;background:linear-gradient(90deg,transparent,var(--c),transparent)}
+article:focus-within,article:hover{border-color:color-mix(in srgb,var(--c) 55%,#252840)}
+.ticker{gap:9px}.coin{border-radius:11px;background:color-mix(in srgb,var(--c) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 20%,transparent);color:var(--c);width:34px;height:34px;display:grid;place-items:center}
+.coin svg{width:23px;height:23px}.ticker b{font:600 12px var(--mono);color:var(--c)}
+h3{font-size:16px}.badge{padding:3px 8px;font-size:11px;border-radius:7px;background:color-mix(in srgb,currentColor 9%,transparent);font-weight:600}
+.quote{margin:15px 0;gap:18px}
+.quote>div{flex:1;min-width:0}.quote>div+div{border-left:1px solid var(--line);padding-left:18px}
+.quote strong{display:block;font:600 clamp(18px,2.45vw,26px)/1.35 var(--mono);letter-spacing:-.8px;color:#f7f8ff}
+.quote div+div strong{color:var(--c)}
+.ref{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;padding:9px 0 0;border-top:1px solid var(--line);font-size:12px;color:#b2b9d5}
+.ref b{color:#e4e7f4;font:600 13px var(--mono)}.ref em{font:12px var(--mono)}
+.control{margin-top:14px}.control label{font-weight:500;font-size:13px;color:#dde1fa}
+.rail{gap:12px;margin:2px 0 0}
+.rail button{width:27px;height:27px;flex-shrink:0;padding:0;font:18px/1 var(--mono);border-radius:8px;color:var(--c);background:#080c1e66}
+.rail button:hover{border-color:var(--c)}
+.track{position:relative;flex:1;min-width:0;height:34px;display:grid;align-items:center}
+.track:before,.track:after{content:"";position:absolute;left:0;right:0;pointer-events:none}
+.track:before{height:6px;top:14px;border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 44%,#2f3050),var(--c) var(--pos),#353950 var(--pos));box-shadow:0 2px 4px #08071766}
+.track:after{height:4px;top:25px;background:repeating-linear-gradient(90deg,#abadcc59 0 1px,transparent 1px 5%)}
+.track i{pointer-events:none;background:white;position:absolute;width:2px;top:11px;height:12px;left:calc(9px + (100% - 18px)*var(--orig) - 1px);border-radius:2px}
+.track i+i{z-index:2;left:calc(9px + (100% - 18px)*var(--mark) - 3px);width:6px;height:6px;transform:rotate(45deg);background:var(--gold);top:1px;border-radius:1px}
+input[type=range]{appearance:none;-webkit-appearance:none;position:relative;z-index:1;display:block;min-width:0;cursor:ew-resize;width:100%;height:34px;background:transparent;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{appearance:none;height:18px;width:18px;border-radius:50%;border:4px solid var(--c);background:#14152b;box-shadow:0 0 0 3px #11152b88,0 0 14px var(--c)}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;background:#14152b;border:4px solid var(--c);border-radius:50%;box-shadow:0 0 13px var(--c)}
+.adjust{display:flex;gap:6px;align-items:center;color:var(--c)}
+output{font:600 16px var(--mono)}
+.limits{margin:0 39px;font:11px var(--mono);color:var(--mut)}.limits span:nth-child(2){font:11px system-ui;color:var(--gold)}
+.feedback{position:absolute;top:12px;right:15px;background:#10152b;border:1px solid var(--c);padding:4px 8px;border-radius:7px;font:12px/1.5 system-ui;color:white;pointer-events:none;opacity:0}
+article.adjusting .feedback{opacity:1}article.adjusting .badge{opacity:0}
+footer{display:grid;gap:6px;padding:0 3px}footer summary{cursor:pointer;color:#c4cafa}footer p{margin-top:5px}
+[hidden]{display:none!important}
+@media(min-width:1250px){main{padding:24px}}
+@media(max-width:800px){.factor{padding:0 13px}#summary{padding:12px 18px}.dial{width:184px}#target{font-size:27px}article{padding:14px}.quote{gap:12px}.quote>div+div{padding-left:12px}.ticker{gap:6px}.ticker b{font-size:11px}.switch button{padding:7px 9px}.factor .line{gap:4px}}
+@media(max-width:700px){
+main{gap:11px;padding:2px}#cards{grid-template-columns:minmax(0,1fr);gap:11px}
+#factors{grid-template-columns:repeat(2,1fr);gap:14px 0}.factor:nth-child(3){border-left:none}
+#stamp{font-size:11px;text-wrap:balance}header.row{display:grid;grid-template-columns:1fr auto}header>div{display:contents}h1{font-size:17px}#stamp{grid-column:1/-1;grid-row:2;margin:0}#reload{font-size:12px;padding:6px 8px}
+#summary{padding:16px;min-height:135px;display:grid;grid-template-columns:1fr 135px;gap:4px}
+#summary>div:first-child{display:contents}.dial{width:135px;grid-column:2;grid-row:1/3}
+#target{font-size:21px}#why{grid-column:1/-1}#outcome{font-size:21px;margin:0;align-self:start}#mode{align-self:end}#flow{width:100%;right:0;opacity:.57}
+nav{display:grid;grid-template-columns:1fr auto}.switch{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);width:100%}.switch button{padding:7px 2px;font-size:12px}.switch svg{display:none}
+.guide{display:contents}.legend{gap:10px;font-size:11px}.guide b{display:none}#reset{padding:5px 8px;font-size:12px;grid-row:2;grid-column:2}
+.quote strong{font-size:21px}.limits{gap:3px}.rail{gap:9px}.limits{margin:0 36px}
+}
+@media(max-width:380px){.quote strong{font-size:18px}.ticker b{display:none}.limits span:nth-child(2){font-size:10px}article{padding:12px}#summary{padding:12px;grid-template-columns:1fr 118px}.dial{width:118px}#target{font-size:18px}#outcome{font-size:19px}.limits{font-size:10px}.limits span:nth-child(2){order:3;width:100%;text-align:center}.factor{padding:0 10px}.rail button{width:26px}.control label{font-size:12px}.ref{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <main>
-<header><div class="row"><h2>四资产周线共振与 BTC 策略</h2><button id="reload">刷新快照 ↻</button></div>
-<p id="stamp" role="status">正在读取宏观数据…</p>
-<nav><button data-preset="live">已确认周线</button><button data-preset="bull">牛市共振（模拟）</button><button data-preset="divergent">宏观分化（模拟）</button><button id="toggle" aria-expanded="false">场景推演沙盒 ▾</button></nav>
-<div id="mode"></div><div id="summary" class="row"><span id="outcome"></span><b id="target" class="number"></b></div>
-<p id="why"></p><p id="factors"></p></header>
-<section id="drawer" hidden><div class="row"><h3 class="gold">推演周收盘价</h3><button id="reset">恢复最新周线</button></div>
-<p>均线与稳定币数据固定在快照时点。美元点位与 26 周动量联动，纳综与纳指 100 可单独调整。模拟时以假设值测算防御条件，不会改动 OF1。</p>
-<div id="sliders" class="grid"></div></section>
-<div class="grid" id="cards"></div>
-<p>左栏为最近一次采集的日线或 BTC 快照，右栏为完整周线或推演值。周线按 UTC 周一切换，元旦等休市期间沿用上一交易日。数据来自每日任务，不是逐笔报价。</p>
+<header class="row"><div><h1>四资产共振 · 周线推演沙盒</h1><p id="stamp" role="status">正在读取宏观数据…</p></div>
+<button id="reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 9a8.5 8.5 0 1 0 0 6M20 3v6h-6"/></svg>刷新快照</button></header>
+<section id="hero">
+<svg id="flow" aria-hidden="true" viewBox="0 0 700 220" preserveAspectRatio="none"><defs>
+<linearGradient id="silk"><stop stop-color="#ab72ff"/><stop offset=".27" stop-color="#a28bff"/><stop offset=".53" stop-color="#7269ff"/><stop offset=".78" stop-color="#4fdbff"/><stop offset="1" stop-color="#6afad8"/></linearGradient>
+</defs><g id="silkLines" class="ribbon" fill="none" stroke="url(#silk)"></g></svg>
+<div id="summary"><div><span id="mode">周线模型</span><h2 id="outcome">读取中</h2><p id="why"></p></div>
+<div class="dial"><svg viewBox="0 0 240 140" aria-hidden="true">
+<defs><linearGradient id="spectrum"><stop stop-color="#ff799e"/><stop offset=".36" stop-color="#ffcc83"/><stop offset=".7" stop-color="#8acafa"/><stop offset="1" stop-color="#52f7c3"/></linearGradient></defs>
+<path d="M22 112 A98 98 0 0 1 218 112" stroke="url(#spectrum)" fill="none" stroke-width="8" stroke-linecap="round"/>
+<g id="ticks" stroke="#c5d3ff90"/><g id="needle"><circle cx="22" cy="112" r="7" stroke="#fff" stroke-width="3" fill="currentColor"/></g>
+<g fill="#bdc8df" text-anchor="middle"><text x="22" y="134">0</text><text x="218" y="134">100</text></g></svg>
+<b id="target">—</b><span>趋势仓位</span></div>
+</div>
+<div id="factors"></div>
+</section>
+<nav>
+<div class="switch" aria-label="选择场景">
+<button data-preset="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 13h5l4-9 4 16 3-7h4"/></svg>确认周线</button>
+<button data-preset="bull"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 18 7-8 4 4 8-9m-7 0h7v7"/></svg>牛市共振</button>
+<button data-preset="divergent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h6l9-8m-6 0h7v6M9 12l10 8m-6 0h6v-6"/></svg>宏观分化</button>
+</div>
+<div class="row guide"><b>拖动滑杆推演</b><div class="legend"><span>周线基准</span><span>关键位置</span></div></div>
+<button id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 0 6"/></svg>一键复位</button>
+</nav>
+<div id="cards"></div>
+<footer><p>最新行情取自每日快照。拖动任一滑杆即可试算，均线与稳定币数据保持不变，推演不写入 OF1。</p>
+<details><summary>查看周线口径和推演规则</summary><p>完整周线在 UTC 周一切换。美股与美元休市时沿用最近交易日。BTC 快照使用现货价。周线模式直接采用后台结果，周中防御参考最新 BTC 与美元动量。推演模式改用假设值，美元点位与 26 周动量依照该周基准同步变化。</p><p>BTC 周收盘需要高于 40 周均线。仓位由股指、综合流动性和防御乘数相乘得出。综合流动性已包含美元与稳定币调整，美元乘数不再单独相乘。</p></details></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),num=(v,n=2)=>v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}),pct=v=>(v>0?'+':'')+num(v)+'%',dev=(v,b)=>pct((v/b-1)*100)
@@ -26,9 +135,9 @@ const embedded=parent!==window
 function enable(ok){document.querySelectorAll('button:not(#reload)').forEach(b=>b.disabled=!ok)}
 enable(false)
 function stamp(){
- const date=new Date((pending||m).updatedAt),stale=Date.now()-date>36*3600000
+ const date=new Date(m.updatedAt),stale=Date.now()-date>36*3600000
  $('stamp').className=lastError||stale||pending?'gold':''
- $('stamp').textContent=[lastError,stale?'数据超过 36 小时未更新':'',pending?'有新快照，恢复周线后应用':'','周线截至 '+m.weekAsOf+'（UTC）','快照采集 '+new Date(m.updatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' 北京时间'].filter(Boolean).join(' · ')
+ $('stamp').textContent=[lastError,stale?'数据超过 36 小时未更新':'',pending?'有新快照，一键复位后应用':'','周线截至 '+m.weekAsOf+'（UTC）','快照采集 '+new Date(m.updatedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+' 北京时间'].filter(Boolean).join(' · ')
 }
 function accept(v){
  if(!v||!Number.isFinite(Date.parse(v.updatedAt))||!v.weekAsOf)throw Error()
@@ -37,11 +146,11 @@ function accept(v){
  if(m&&mode!=='live'){if(v.updatedAt!==m.updatedAt)pending=v;stamp();return}
  m=v;pending=null
  base={spx:m.spx.weekly,ndx:m.nasdaq.ndxWeekly,ixic:m.nasdaq.ixicWeekly,dxy:m.dxy.weekly,roc:m.dxy.mom26wPct,btc:m.btc.weekly}
- enable(true);stamp();setMode('live')
+ if(!$('cards').children.length)initPanel();enable(true);stamp();setMode('live')
 }
 function roc(d){return (d/base.dxy*(100+base.roc)-100)}
 function setMode(k){
- mode=k;if(k==='live'&&pending)return accept(pending)
+ document.querySelector('.adjusting')?.classList.remove('adjusting');mode=k;if(k==='live'&&pending)return accept(pending)
  x={...base}
  if(k!=='live'){
  const bull=k==='bull'
@@ -64,36 +173,118 @@ function render(){
  const above=sim?x.btc>b.wma40:b.above40
  const mult=sim?(above?+(eq*liq*(brake ? .5 : 1)).toFixed(2):0):m.macroMult
  const label=sim?(!above?'空头高压防御':mult>=.85?'多头共振进攻':mult>0?'宏观分化降档':'流动性熔断防御'):m.regime.split(' (')[0]
- $('mode').textContent=sim?'沙盒推演 · 仅右栏变化，左栏保留行情快照':'已确认周线 · 后台模型结果'
- $('outcome').textContent=label;$('target').textContent='趋势仓位 '+num(mult*100,1)+'%';$('target').className='number '+(mult?'good':'bad')
- $('why').textContent=!above?'BTC 未站上 40 周均线，趋势仓位为零。单独调整美元不会改变这一结果。':brake?'防御条件触发，趋势乘数减半。':'BTC 已站上 40 周均线，按股指和流动性乘数计算。'
- $('factors').textContent='股指 ×'+num(eq)+'　美元 ×'+num(dollar)+'　叠加稳定币后 ×'+num(liq)+'　防御 ×'+(brake?'0.50':'1.00')
- const week=sim?'假设周线':'已确认周线'
- function card(title,badge,left,latest,right,weekly,one,two){
- return '<article><div class="row"><h3>'+title+'</h3><small class="gold">'+badge+'</small></div><div class="metrics"><div><small>'+left+'</small><b>'+num(latest)+'</b></div><div><small>'+right+'</small><b>'+num(weekly)+'</b></div></div><p>'+one+'</p><p>'+two+'</p></article>'
+ paint({s,n,d,b,sim,eq,dollar,liq,brake,above,mult,label})
+}
+const groups=[
+ ['spx','标普 500','SPX','#8eaeff','<path d="M3 18V9l4-2v11zm7 0V5l4-2v15zm7 0v-7l4-2v9z"/>',['spx']],
+ ['btc','比特币','BTC','#ffc375','<path fill-rule="evenodd" transform="rotate(14 12 12)" d="M8 2h2v3h2V2h2v3c6 0 6 6 3 7 4 1 4 8-3 8v2h-2v-2h-2v2H8v-2H5l.6-2H7V7H5V5h3zm2 5v4h3c4 0 4-4 0-4zm0 6v5h3c5 0 5-5 0-5z"/>',['btc']],
+ ['ndx','纳斯达克','IXIC / NDX','#bf9bff','<path d="M2 20 8 4h4L6 20zm7-13 3-3 4 13-3 3zm5 13 6-16h3l-6 16z"/>',['ndx','ixic']],
+ ['dxy','美元指数','DXY','#51e2cc','<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.3" d="M12 2v20m5-15c-1-4-11-4-10 1 0 4.6 10 2.5 10 7.7 0 5-9 5-11 1"/>',['dxy','roc']]
+]
+const title={spx:'标普 500',btc:'BTC 价格',ndx:'纳指 100',ixic:'纳斯达克综合',dxy:'美元指数',roc:'26 周动量'}
+const steps={spx:1,btc:10,ixic:5,ndx:5,dxy:.01,roc:.01}
+const show=(k,v)=>k==='roc'?pct(v):num(v,k==='btc'?1:2)
+function controls(k){
+ const step=steps[k]
+ return `<div class="control"><div class="line"><label for="sb-${k}">${title[k]}</label><output id="v-${k}" for="sb-${k}"></output></div>
+ <div class="rail"><button data-key="${k}" data-inc="-1" aria-label="${title[k]}减少 ${step}">−</button>
+ <div class="track"><i></i><i></i><input type="range" step="any" id="sb-${k}"></div>
+ <button data-key="${k}" data-inc="1" aria-label="${title[k]}增加 ${step}">+</button></div>
+ <div class="limits line"><span></span><span></span><span></span></div></div>`
+}
+function initPanel(){
+ $('silkLines').innerHTML=Array.from({length:48},(_,i)=>{
+ const j=i/47
+ return `<path d="M0 ${100+j*75} C140 ${-45+j*85} 175 ${245-j*145} 315 ${102+j*16} S475 ${-34+244*j} 565 ${101-j*40} Q640 ${200-130*j} 700 80" stroke-width="${i%12===0?1.7:.8}" opacity="${.28+.42*Math.pow(Math.cos(j*6),2)}"/>`
+ }).join('')
+ $('ticks').innerHTML=Array.from({length:41},(_,i)=>`<path transform="rotate(${i*4.5} 120 112)" d="M33 112h${i%5?4:10}" stroke-width="${i%5?1:2}"/>`).join('')
+ $('cards').innerHTML=groups.map(([id,label,symbol,color,icon,keys])=>`
+ <article style="--c:${color}" id="card-${id}">
+ <div class="row"><div class="ticker"><span class="coin"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">${icon}</svg></span><h3>${label}</h3><b>${symbol}</b></div><small class="badge" id="badge-${id}"></small></div>
+ <div class="quote"><div><small>${id==='btc'?'最新现货快照':id==='ndx'?'纳综最新日线':'最新日线'}</small><strong id="latest-${id}"></strong></div><div><small id="type-${id}"></small><strong id="price-${id}"></strong></div></div>
+ <div id="ref-${id}" class="ref"></div>
+ ${keys.map(controls).join('')}
+ <div class="feedback"></div></article>`).join('')
+}
+function paint({s,n,d,b,sim,eq,dollar,liq,brake,above,mult,label}){
+ document.body.classList.toggle('sim',sim)
+ document.documentElement.style.setProperty('--mood',mult>=.85?'var(--mint)':mult?'var(--gold)':'var(--rose)')
+ $('mode').textContent=({live:'已确认周线',custom:'自定义推演',bull:'牛市共振 · 模拟',divergent:'宏观分化 · 模拟'})[mode]
+ $('outcome').textContent=label
+ $('target').textContent=num(mult*100,1)+'%'
+ $('needle').style.transform='rotate('+mult*180+'deg)'
+ document.querySelectorAll('.feedback').forEach(e=>e.textContent='推演仓位 '+$('target').textContent)
+ $('why').textContent=!above?'BTC 尚未收复 40 周均线，趋势仓位为零。':liq===0?'流动性乘数为零，趋势仓位归零。':brake?'防御条件触发，趋势乘数减半。':'BTC 已站上 40 周均线，仓位随股指与流动性变化。'
+ $('factors').innerHTML=[['股指强度',eq,'#8eaeff'],['美元乘数',dollar,'#51e2cc'],['综合流动性',liq,'#bf9bff'],['防御乘数',brake ? .5 : 1,'#ffbc79']].map(([key,v,c])=>`<div class="factor" style="--c:${c};--w:${v*100}%"><div class="line"><small>${key}</small><b>×${num(v)}</b></div><div class="bar"></div></div>`).join('')
+ function quote(k,latest,weekly,status,tone,ref){
+ $('badge-'+k).className='badge '+tone
+ $('badge-'+k).textContent=status
+ $('latest-'+k).textContent=show(k,latest)
+ $('price-'+k).textContent=show(k,weekly)
+ $('type-'+k).textContent=(k==='ndx'?'纳综':'')+(sim?'推演周线':'已确认周线')
+ $('ref-'+k).innerHTML=ref
  }
- $('cards').innerHTML=card('标普 500 · SPX',x.spx>s.wma40?'站上 40W':'未越 40W','最新日线',s.daily,week,x.spx,'40W '+num(s.wma40)+'　'+dev(x.spx,s.wma40),'60W '+num(s.wma60)+'　'+dev(x.spx,s.wma60))+
- card('纳斯达克 · IXIC / NDX',x.ndx>n.ndxWma40?'NDX 站上 40W':'NDX 未越 40W','纳综最新日线',n.ixicDaily,'纳综'+week,x.ixic,'纳综 60W '+num(n.ixicWma60)+'　'+dev(x.ixic,n.ixicWma60),'NDX '+week+' '+num(x.ndx)+' · 40W '+num(n.ndxWma40)+'　'+dev(x.ndx,n.ndxWma40))+
- card('美元指数 · DXY','美元乘数 ×'+num(dollar),'最新日线',d.daily,week,x.dxy,'20W '+num(d.wma20)+'　60W '+num(d.wma60),'26 周动量 · 最新参考 '+pct(d.liveMom26wPct)+'　'+(sim?'推演 ':'周线 ')+pct(x.roc))+
- card('比特币 · BTC',above?'站上 40W':'未越 40W','采集时现货',b.live,week,x.btc,'40W '+num(b.wma40)+'　'+dev(x.btc,b.wma40),'13 周高点参考 '+num(b.high13w))
+ const ma=(key,level,v)=>`<span>${key} <b>${num(level)}</b> <em class="${v>level?'good':'bad'}">${dev(v,level)}</em></span>`
+ quote('spx',s.daily,x.spx,x.spx>s.wma40?'站上 40W':'未越 40W',x.spx>s.wma40?'good':'bad',ma('40W',s.wma40,x.spx)+ma('60W',s.wma60,x.spx))
+ quote('btc',b.live,x.btc,above?'站上 40W':'未越 40W',above?'good':'bad',ma('40W',b.wma40,x.btc)+'<span>13 周高 <b>'+num(b.high13w,1)+'</b></span>')
+ quote('ndx',n.ixicDaily,x.ixic,x.ndx>n.ndxWma40?'NDX 强势':'NDX 偏弱',x.ndx>n.ndxWma40?'good':'bad',ma('NDX 40W',n.ndxWma40,x.ndx)+ma('IXIC 60W',n.ixicWma60,x.ixic))
+ quote('dxy',d.daily,x.dxy,'美元 ×'+num(dollar),dollar>=1?'good':dollar?'gold':'bad','<span>20W <b>'+num(d.wma20)+'</b>　60W <b>'+num(d.wma60)+'</b></span><span>最新动量 <b>'+pct(d.liveMom26wPct)+'</b></span>')
  document.querySelectorAll('[data-preset]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.preset===mode))
+ const pivot={spx:s.wma40,ndx:n.ndxWma40,ixic:n.ixicWma60,btc:b.wma40,dxy:d.wma20,roc:8}
+ const span={spx:.13,ndx:.16,ixic:.16,btc:.40}
+ const r0=Math.min(-8,Math.floor(base.roc)-10,Math.floor(roc(d.wma20))-1)
+ const r1=Math.max(12,Math.ceil(base.roc)+8)
+ const toPrice=v=>base.dxy*(100+v)/(100+base.roc)
  for(const k in names){
- const el=$('sb-'+k)
- if(k==='roc'){el.min=Math.min(-30,roc(base.dxy*.6));el.max=Math.max(30,roc(base.dxy*1.8))}
- else{el.min=Math.min(base[k]*.6,x[k]);el.max=Math.max(base[k]*1.8,x[k],k==='btc'?b.wma40*1.3:0)}
- el.value=x[k];$('v-'+k).textContent=num(x[k])+(k==='roc'?'%':'')
+ const el=$('sb-'+k),track=el.parentNode,mark=pivot[k],v=x[k],w=base[k],step=steps[k]
+ let min,max
+ if(k==='roc'){min=r0;max=r1}
+ else if(k==='dxy'){min=toPrice(r0);max=toPrice(r1)}
+ else{
+ const unit=k==='btc'?1000:100
+ min=Math.floor(Math.min(w*(1-span[k]),mark*.91)/unit)*unit
+ max=Math.ceil(Math.max(w*(1+span[k]),mark*1.18,k==='btc'?b.high13w*1.06:0,k==='spx'?s.wma60*1.1:0)/unit)*unit
+ }
+ if(+el.min!==min||!el.min)el.min=min
+ if(+el.max!==max)el.max=max
+ el.value=v
+ const pos=value=>(value-min)/(max-min)
+ track.style.setProperty('--pos',(pos(v)*100)+'%')
+ track.style.setProperty('--orig',pos(w))
+ track.style.setProperty('--mark',pos(mark))
+ const ticks=track.parentNode.nextElementSibling.children
+ ticks[0].textContent=k==='roc'?min+'%':num(min,k==='dxy'?2:0)
+ ticks[1].textContent=k==='roc'?'熔断 8%':(k==='dxy'?'20W ':k==='ixic'?'60W ':'40W ')+num(mark,k==='btc'?1:2)
+ ticks[2].textContent=k==='roc'?max+'%':num(max,k==='dxy'?2:0)
+ $('v-'+k).textContent=show(k,v)
+ el.setAttribute('aria-valuetext',show(k,v))
  }
 }
-$('sliders').innerHTML=Object.entries(names).map(([k,name])=>'<label>'+name+'　<output id="v-'+k+'"></output><input id="sb-'+k+'" type="range" step="any"></label>').join('')
-$('sliders').oninput=e=>{
- const k=e.target.id.slice(3);mode='custom';x[k]=+e.target.value
+let flashTimeout
+function change(k,value){
+ const el=$('sb-'+k)
+ mode='custom';x[k]=Math.min(+el.max,Math.max(+el.min,value))
  if(k==='dxy')x.roc=roc(x.dxy)
  if(k==='roc')x.dxy=base.dxy*(100+x.roc)/(100+base.roc)
  render()
+ clearTimeout(flashTimeout)
+ document.querySelector('.adjusting')?.classList.remove('adjusting')
+ const card=el.closest('article')
+ card.classList.add('adjusting')
+ flashTimeout=setTimeout(()=>card.classList.remove('adjusting'),1600)
+}
+$('cards').oninput=e=>change(e.target.id.slice(3),+e.target.value)
+$('cards').onclick=e=>{
+ const {key,inc}=e.target.dataset
+ if(key)change(key,+(x[key]+steps[key]*inc).toFixed(2))
+}
+$('cards').onkeydown=e=>{
+ if(!e.target.matches('input'))return
+ const dir={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key]
+ if(dir){e.preventDefault();const k=e.target.id.slice(3);change(k,+(x[k]+steps[k]*dir*(e.shiftKey?10:1)).toFixed(2))}
 }
 document.querySelectorAll('[data-preset]').forEach(btn=>btn.onclick=()=>setMode(btn.dataset.preset))
 $('reset').onclick=()=>setMode('live')
-$('toggle').onclick=()=>{$('drawer').hidden=!$('drawer').hidden;$('toggle').setAttribute('aria-expanded',!$('drawer').hidden)}
 function fail(){lastError='同步失败'+(m?'，保留上次快照':'，请重试');if(m)stamp();else $('stamp').textContent=lastError}
 function receive(data){try{if(data.error)fail();else accept(data.macro)}catch{fail()}}
 window.addEventListener('message',e=>{if(embedded&&e.source===parent&&e.origin===new URL(location.href).origin&&e.data?.kind==='weeklySnapshot')receive(e.data)})
