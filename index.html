@@ -102,6 +102,8 @@
   .factors i{display:block;height:4px;border-radius:3px;margin:5px auto 0;width:78%;background:linear-gradient(90deg,currentColor var(--pct),#ffffff1c var(--pct));mask:linear-gradient(90deg,#000 93%,transparent 93%) 0 0/33.333% 100%}
   #factorNote{margin:7px 0;color:var(--b)}
   @media(max-width:520px){.factors{font-size:12px}.factors small{font-size:10px}.factors th:first-child{width:34%}}
+  a.btn.game90{color:#ffe3a1;background:linear-gradient(115deg,#492847,#261b32);border-color:#eebb6d99;white-space:nowrap}
+  a.btn.game90:is(:hover,:focus-visible){border-color:#ffdb86;transform:translateY(-1px);box-shadow:0 0 14px #ffc96830}
 </style>
 </head>
 <body>
@@ -133,6 +135,7 @@
       <button class="btn" id="testBeepBtn">试听提示音</button>
       <button class="btn" id="refreshBtn">🔄 刷新永续数据</button>
       <a class="btn on" href="./spot.html">📊 现货四账户 ›</a>
+      <a class="btn game90" href="./hs1990/" target="_blank" rel="noopener" title="打开沪深1990（新标签页）"><svg width="19" height="17" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 4h8q4 0 5 5l1 6c.5 4-3 4-5 1l-2-2H9l-2 2c-2 3-5.5 3-5-1l1-6q1-5 5-5Z"/><path d="M5.5 9.5h5M8 7v5m7-2h.2m2.3-2.3h.2"/></svg>沪深1990 ↗</a>
     </div>
   </header>
 
