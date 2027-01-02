@@ -376,204 +376,7 @@
 
     </section>
 
-    <!-- 3. 严格模型分离与回测实证对比区 (3列卡片) -->
-    <section class="grid grid-cols-1 gap-3 lg:grid-cols-3">
-
-      <!-- Card A: [趋势模型 · 原稿数据] BTC 四资产周线趋势共振 -->
-      <article class="flex flex-col justify-between rounded-xl border border-terminal-border bg-terminal-card p-4">
-        <div>
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-terminal-bull">
-              趋势模型 · 原稿数据
-            </span>
-            <span class="font-num text-[11px] text-terminal-muted">2015.07 - 2026.12</span>
-          </div>
-          <h3 class="text-sm font-semibold text-white">BTC 四资产周线趋势共振</h3>
-          <p class="mt-1 text-xs text-terminal-muted">
-            以BTC自身40WMA突破为核心，叠加美股风险偏好与美元急拉平滑滤网，专注压缩极端腰斩回撤。
-          </p>
-
-          <div class="mt-3 grid grid-cols-3 gap-2 font-num">
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">年化收益</div>
-              <div class="text-sm font-bold text-terminal-bull">51.77%</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">最大回撤</div>
-              <div class="text-sm font-bold text-white">-42.32%</div>
-              <div class="text-[9px] text-terminal-muted">死拿 -81.69%</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">真实夏普 / 卡玛</div>
-              <div class="text-sm font-bold text-terminal-bull" style="white-space:nowrap;font-size:13px">1.22 / 1.22</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">波段胜率</div>
-              <div class="text-xs font-semibold text-slate-200">41.2% <span class="text-terminal-muted">(17次)</span></div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">最大连亏</div>
-              <div class="text-xs font-semibold text-terminal-warn">4 次</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">模拟目标仓位</div>
-              <div id="cardATargetPos" class="text-xs font-bold text-terminal-bear">0.0%</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-3 border-t border-terminal-border pt-2.5 text-[11px] text-terminal-muted">
-          低胜率、大赔率右侧趋势基因，适合作为永续/现货账户的宏观仓位总闸门。
-        </div>
-      </article>
-
-      <!-- Card B: [仅限研究观察] BTC 原规则60W回调 + 永续摩擦模拟滑块 -->
-      <article class="flex flex-col justify-between rounded-xl border border-terminal-warn/40 bg-terminal-card p-4">
-        <div>
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <span class="rounded border border-terminal-warn/40 bg-terminal-warn/15 px-2 py-0.5 text-[11px] font-semibold text-terminal-warn">
-              研究观察 · 严禁直接放大杠杆
-            </span>
-            <span class="font-num text-[11px] text-terminal-muted">2016 - 2026</span>
-          </div>
-          <h3 class="text-sm font-semibold text-white">BTC 原规则 60W 回调模型</h3>
-          <p class="mt-1 text-xs text-terminal-muted">
-            此处沿用原稿的正收益假设，仅供摩擦压测。上方 BTC 回测单笔均值为 −0.079%，两者符号相反。
-          </p>
-
-          <div class="mt-3 grid grid-cols-3 gap-2 font-num">
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">总交易数</div>
-              <div class="text-sm font-bold text-white">194 笔</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">历史胜率</div>
-              <div class="text-sm font-bold text-terminal-warn">59.28%</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">原稿假设单笔收益</div>
-              <div class="text-sm font-bold text-terminal-bull">+0.079%</div>
-            </div>
-          </div>
-
-          <!-- 交互式: 永续摩擦模拟滑块 -->
-          <div class="mt-3 rounded-lg border border-terminal-border bg-[#0b0e14] p-2.5">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-medium text-slate-200">永续摩擦模拟 (额外滑点+8h资金费率)</span>
-              <span id="frictionSliderVal" class="font-num font-semibold text-terminal-warn">0.00%</span>
-            </div>
-            <input id="frictionSlider" type="range" min="0" max="0.30" step="0.01" value="0.00" class="mt-2 w-full" />
-            <div class="mt-2 flex items-center justify-between border-t border-terminal-border/70 pt-2 text-xs">
-              <span class="text-terminal-muted">压测后单笔净期望:</span>
-              <div class="flex items-center gap-2">
-                <span id="netExpectancyVal" class="font-num text-sm font-bold text-terminal-bull">+0.079%</span>
-                <span id="netExpectancyTag" class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-terminal-bull">微弱正期望</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-3 border-t border-terminal-border pt-2.5 text-[11px] text-terminal-warn">
-          假设额外成本达到 0.08%，模拟单笔期望将转负。
-        </div>
-      </article>
-
-      <!-- Card C: [美股对照参考] QQQ 60W急跌模型 USA-01 -->
-      <article class="flex flex-col justify-between rounded-xl border border-terminal-border bg-terminal-card p-4">
-        <div>
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <span class="rounded bg-slate-700/60 px-2 py-0.5 text-[11px] font-semibold text-slate-200">
-              美股对照参考
-            </span>
-            <span class="font-num text-[11px] text-terminal-muted">2000 - 2026</span>
-          </div>
-          <h3 class="text-sm font-semibold text-white">QQQ 60W 急跌模型 USA-01</h3>
-          <p class="mt-1 text-xs text-terminal-muted">
-            美股高胜率均值回归基准(含闲置美债息)，用于区分美股与加密资产的统计结构差异。
-          </p>
-
-          <div class="mt-3 grid grid-cols-3 gap-2 font-num">
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">历史胜率</div>
-              <div class="text-sm font-bold text-terminal-bull">72.73%</div>
-              <div class="text-[9px] text-terminal-muted">121 笔交易</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">盈亏比 / PF</div>
-              <div class="text-sm font-bold text-white" style="white-space:nowrap;font-size:13px">0.86 / 2.29</div>
-            </div>
-            <div class="rounded-lg bg-[#0b0e14] p-2">
-              <div class="text-[10px] text-terminal-muted">最大回撤</div>
-              <div class="text-sm font-bold text-terminal-bull">-8.78%</div>
-              <div class="text-[9px] text-terminal-muted">含美债息</div>
-            </div>
-            <div class="col-span-3 flex items-center justify-between rounded-lg bg-[#0b0e14] px-3 py-2">
-              <span class="text-[11px] text-terminal-muted">全周期年化收益 (含美债息)</span>
-              <span class="text-sm font-bold text-white">4.50%</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-3 border-t border-terminal-border pt-2.5 text-[11px] text-slate-300">
-          口径隔离声明: 美股QQQ历史数据，与BTC独立分开展示，切勿将72.73%胜率直接外推至BTC永续合约。
-        </div>
-      </article>
-
-    </section>
-
-    <!-- 4. 底部: 永续合约风控与仓位计算条 -->
-    <section class="rounded-xl border border-terminal-border bg-terminal-card p-4">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-white">永续合约风控与仓位计算器 (USD本位)</h3>
-          <span class="rounded bg-[#0b0e14] px-2 py-0.5 text-[10px] text-terminal-muted">以损定仓 · 严禁梭哈</span>
-        </div>
-        <div class="text-[11px] text-terminal-muted">
-          当前宏观仓位乘数限制: <strong id="macroMultLabel" class="font-num text-terminal-bear">0.00x (防御锁仓)</strong>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
-        <!-- 输入1: 账户总本金 -->
-        <div class="rounded-lg border border-terminal-border bg-[#0b0e14] px-3 py-2">
-          <label for="calcEquity" class="block text-[10px] text-terminal-muted">账户总本金 (USD)</label>
-          <input id="calcEquity" type="number" min="100" step="500" value="10000" class="mt-0.5 w-full bg-transparent font-num text-sm font-semibold text-white outline-none" />
-        </div>
-
-        <!-- 输入2: 单笔最大风险 -->
-        <div class="rounded-lg border border-terminal-border bg-[#0b0e14] px-3 py-2">
-          <label for="calcRiskPct" class="block text-[10px] text-terminal-muted">单笔最大风险 (%)</label>
-          <input id="calcRiskPct" type="number" min="0.1" max="10" step="0.1" value="1.5" class="mt-0.5 w-full bg-transparent font-num text-sm font-semibold text-terminal-warn outline-none" />
-        </div>
-
-        <!-- 输入3: 预计止损幅度 -->
-        <div class="rounded-lg border border-terminal-border bg-[#0b0e14] px-3 py-2">
-          <label for="calcStopPct" class="block text-[10px] text-terminal-muted">预计止损幅度 (%)</label>
-          <input id="calcStopPct" type="number" min="0.5" max="30" step="0.5" value="4.0" class="mt-0.5 w-full bg-transparent font-num text-sm font-semibold text-white outline-none" />
-        </div>
-
-        <!-- 输出1: 理论最大名义开仓额 -->
-        <div class="rounded-lg border border-terminal-border bg-[#0e131d] px-3 py-2">
-          <div class="text-[10px] text-terminal-muted">基础名义开仓上限 (USD)</div>
-          <div id="outBaseNotional" class="mt-0.5 font-num text-sm font-bold text-slate-200">$3,750</div>
-          <div id="outMaxLossUsd" class="font-num text-[10px] text-terminal-muted">单笔最大亏: $150</div>
-        </div>
-
-        <!-- 输出2: 建议杠杆上限 -->
-        <div class="rounded-lg border border-terminal-border bg-[#0e131d] px-3 py-2">
-          <div class="text-[10px] text-terminal-muted">建议杠杆上限</div>
-          <div id="outMaxLev" class="mt-0.5 font-num text-sm font-bold text-terminal-warn">0.38x (现货级)</div>
-          <div class="text-[10px] text-terminal-muted">单笔风险硬约束</div>
-        </div>
-
-        <!-- 输出3: 叠加宏观乘数后最终允许开仓额 -->
-        <div id="outFinalBox" class="rounded-lg border border-terminal-bear/40 bg-terminal-bear/10 px-3 py-2">
-          <div class="text-[10px] text-slate-300">宏观过滤后允许开仓 (USD)</div>
-          <div id="outFinalNotional" class="mt-0.5 font-num text-base font-bold text-terminal-bear">$0</div>
-          <div id="outFinalHint" class="text-[10px] text-terminal-bear">空头高压象限: 禁止做多</div>
-        </div>
-      </div>
-    </section>
+    
 
   </main>
 
@@ -864,7 +667,7 @@
       }
 
       // 永续摩擦模拟逻辑 (基准 +0.079%)
-      function updateFrictionStress() {
+      function updateFrictionStress() { if (!els.frictionSlider) return;
         const extraFriction = parseFloat(els.frictionSlider.value) || 0;
         const baseExp = 0.079;
         const netExp = baseExp - extraFriction;
@@ -888,7 +691,7 @@
       }
 
       // 永续合约以损定仓计算逻辑
-      function updateRiskCalculator() {
+      function updateRiskCalculator() { if (!els.calcEquity) return;
         const equity = Math.max(0, parseFloat(els.calcEquity.value) || 0);
         const riskPct = Math.max(0.05, parseFloat(els.calcRiskPct.value) || 0);
         const stopPct = Math.max(0.1, parseFloat(els.calcStopPct.value) || 0);
@@ -979,10 +782,7 @@
       });
 
       // 绑定摩擦滑块与风控输入
-      els.frictionSlider.addEventListener('input', updateFrictionStress);
-      [els.calcEquity, els.calcRiskPct, els.calcStopPct].forEach((el) => {
-        el.addEventListener('input', updateRiskCalculator);
-      });
+      // removed dead friction & risk listeners
 
       // 初始化渲染
       updateDashboard();
