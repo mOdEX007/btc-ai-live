@@ -165,12 +165,9 @@
       <div class="muted mono" id="formingLine">本根进行中预估：--</div>
     </div>
   </section>
-  <details open class="box" style="padding:12px 14px">
-    <summary style="cursor:pointer;font-weight:700;color:var(--gold);font-size:14px;display:flex;justify-content:space-between;align-items:center"><span>🧭 四资产周线宏观共振与 BTC 策略 · 场景推演沙盒（点击可收起）</span><span class="muted" style="font-weight:400">每日自动校准</span></summary>
-  <div id="liveMacroStrip" style="margin:10px 0;padding:12px 14px;border-radius:12px;background:#0d1024;border:1px solid rgba(115,230,255,.32);font-size:12px;line-height:1.65">正在同步每日真实宏观周线数据 (macro_weekly.json)...</div><section id="weeklyStrategy" class="box" aria-label="场景推演" style="min-width:0">
-    <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-      <span class="muted" style="line-height:1.6">每日计划北京时间 08:15 采集，任务可能延迟。页面每 5 分钟检查新快照，推演不影响 OF1。</span>
-    </div>
+  <details open class="box" style="padding:12px;background:#0e0f22">
+    <summary style="font-size:12px;font-weight:700;color:#aba4ea;letter-spacing:1.5px;padding:0 5px 6px">MACRO　/　宏观联动</summary>
+    <section id="weeklyStrategy" aria-label="场景推演" style="min-width:0">
     <iframe id="weeklyFrame" title="四资产周线和场景推演" sandbox="allow-scripts" style="display:block;width:100%;height:1320px;border:0;border-radius:12px"></iframe>
     <script>
       (() => {
@@ -180,10 +177,15 @@
           const h = event.data?.weeklyHeight;
           if (Number.isInteger(h) && h >= 200 && h <= 12000) frame.style.height = h + 'px';
         });
-        frame.src = './weekly-strategy.html?v=20270102b';
+        frame.src = './weekly-strategy.html?v=20270102c';
       })();
     </script>
   </section>
+    <details style="margin:6px 5px 0">
+      <summary style="font-size:13px">OF1 宏观参考与风险计算器同步 · 仅使用后台快照</summary>
+      <div id="liveMacroStrip" style="margin:10px 0;padding:12px 14px;border-radius:12px;background:#0d1024;border:1px solid rgba(115,230,255,.32);font-size:12px;line-height:1.65">正在同步每日真实宏观周线数据 (macro_weekly.json)...</div>
+    </details>
+    <div class="muted" style="padding:7px 5px 0">每日计划北京时间 08:15 采集，任务可能延迟。页面每 5 分钟检查新快照。</div>
   </details>
   
 
