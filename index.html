@@ -169,9 +169,9 @@
     <summary style="cursor:pointer;font-weight:700;color:var(--gold);font-size:14px;display:flex;justify-content:space-between;align-items:center"><span>🧭 四资产周线宏观共振与 BTC 策略 · 场景推演沙盒（点击可收起）</span><span class="muted" style="font-weight:400">每日自动校准</span></summary>
   <div id="liveMacroStrip" style="margin:10px 0;padding:12px 14px;border-radius:12px;background:#0d1024;border:1px solid rgba(115,230,255,.32);font-size:12px;line-height:1.65">正在同步每日真实宏观周线数据 (macro_weekly.json)...</div><section id="weeklyStrategy" class="box" aria-label="场景推演" style="min-width:0">
     <div style="display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-      <span class="muted" style="line-height:1.6">四资产周线实时同步 · 每日北京时间 08:15 自动校准（下方支持滑块推演，不影响 OF1 实盘）</span>
+      <span class="muted" style="line-height:1.6">每日计划北京时间 08:15 采集，任务可能延迟。页面每 5 分钟检查新快照，推演不影响 OF1。</span>
     </div>
-    <iframe id="weeklyFrame" title="四资产场景推演和仓位计算器" sandbox="allow-scripts" style="display:block;width:100%;height:1320px;border:0;border-radius:12px"></iframe>
+    <iframe id="weeklyFrame" title="四资产周线和场景推演" sandbox="allow-scripts" style="display:block;width:100%;height:1320px;border:0;border-radius:12px"></iframe>
     <script>
       (() => {
         const frame = document.getElementById('weeklyFrame');
@@ -180,7 +180,7 @@
           const h = event.data?.weeklyHeight;
           if (Number.isInteger(h) && h >= 200 && h <= 12000) frame.style.height = h + 'px';
         });
-        frame.src = './weekly-strategy.html';
+        frame.src = './weekly-strategy.html?v=20270102b';
       })();
     </script>
   </section>
@@ -847,7 +847,49 @@ loadPrefs();
 updateQuarterClock();
 
 health();cloud();refreshTicker();
-async function loadLiveMacro() { const el = $('liveMacroStrip'); if (!el) return; try { const r = await fetch('./macro_weekly.json?t=' + (+new Date()), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); const m = await r.json(); const st = m.stablecoin ? `稳定币 $${m.stablecoin.mcapB}B (13W ${m.stablecoin.mom13wPct > 0 ? '+' : ''}${m.stablecoin.mom13wPct}%)` : '稳定币数据暂缺'; const brk = m.midweekBreaker ? '<span class="tag short">🔴 周中熔断触发（先减半仓）</span>' : '<span class="tag long">🟢 周中防守正常</span>'; const g = m.of1Guidance || {}; el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">` + `<b style="color:var(--b);font-size:13px">📡 实时自动更新 · ${m.regime}</b>` + `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">${brk}<span class="muted mono">周线基准 ${m.weekAsOf}</span></span>` + `</div>` + `<div class="mono" style="color:#e2e8f0;margin-bottom:6px">` + `SPX ${m.spx.weekly} (40W ${m.spx.dev40Pct > 0 ? '+' : ''}${m.spx.dev40Pct}%) · ` + `NDX ${m.nasdaq.ndxWeekly} (40W ${m.nasdaq.ndxDev40Pct > 0 ? '+' : ''}${m.nasdaq.ndxDev40Pct}%) · ` + `DXY ${m.dxy.weekly} (26W ${m.dxy.mom26wPct > 0 ? '+' : ''}${m.dxy.mom26wPct}% · 双因子乘数 ${m.dxy.liqDualMult}x) · ` + `${st} · BTC $${m.btc.weekly} (40W $${m.btc.wma40}, 13W高 $${m.btc.high13w})` + `</div>` + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">` + `<span style="color:var(--gold)">⚡ OF1 联动：<b>${g.mode || '--'}</b>（做多 ${g.longRiskPct}% / 做空 ${g.shortRiskPct}%）· ${g.note || ''}</span>` + `<button type="button" class="pill active" id="syncMacroRiskBtn">一键同步至下方 OF1 计算器</button>` + `</div>`; const btn = $('syncMacroRiskBtn'); if (btn) btn.onclick = () => { const dir = (LAST_SIGNAL && (LAST_SIGNAL.of || (LAST_SIGNAL.bull ? 1 : -1))) || -1; const targetR = dir > 0 ? g.longRiskPct : g.shortRiskPct; if (targetR) { $('riskInput').value = String(targetR); document.querySelectorAll('#riskPills .pill').forEach(b => b.classList.toggle('active', b.dataset.r === String(targetR))); savePrefs(); renderPriceAndCalc(); btn.textContent = `已同步：${dir > 0 ? '做多' : '做空'} ${targetR}%`; } }; } catch (e) { el.textContent = '实时宏观数据暂未就绪（等待每日 Actions 更新）'; } } loadLiveMacro(); restore().then(refreshRecentBars);
+let macroBusy=false,macroLast=null
+function publishMacro(m){
+ $('weeklyFrame').contentWindow.postMessage({kind:'weeklySnapshot',macro:m,error:!m},'*')
+}
+async function loadLiveMacro(){
+ if(macroBusy)return
+ macroBusy=true
+ const el=$('liveMacroStrip')
+ try{
+ const sources=['./macro_weekly.json','https://raw.githubusercontent.com/mOdEX007/btc-ai-live/main/macro_weekly.json']
+ const candidates=await Promise.allSettled(sources.map(async src=>{
+ const r=await fetch(src+'?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8500)})
+ if(!r.ok)throw Error()
+ const v=await r.json()
+ if(!Number.isFinite(Date.parse(v.updatedAt))||!/^\d{4}-\d{2}-\d{2}$/.test(v.weekAsOf)||typeof v.regime!=='string'||typeof v.midweekBreaker!=='boolean'||typeof v.btc?.above40!=='boolean')throw Error()
+ for(const [k,keys] of Object.entries({spx:'daily weekly wma40 wma60 dev40Pct',nasdaq:'ixicDaily ixicWeekly ndxWeekly ndxWma40 ixicWma60 ndxDev40Pct',dxy:'daily weekly wma20 wma60 dxyMult liqDualMult mom26wPct liveMom26wPct',btc:'live weekly wma40 high13w'})){
+ if(keys.split(' ').some(key=>!Number.isFinite(v[k]?.[key])))throw Error()
+ }
+ if(!Number.isFinite(v.macroMult))throw Error()
+ return v
+ }))
+ const m=candidates.filter(t=>t.status==='fulfilled').map(t=>t.value).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt))[0]
+ if(!m||macroLast&&Date.parse(m.updatedAt)<Date.parse(macroLast.updatedAt))throw Error()
+ macroLast=m;publishMacro(m)
+ const stale=Date.now()-Date.parse(m.updatedAt)>36*3600000
+ const safe=v=>String(v??'—').replaceAll('&','&amp;').replaceAll('<','&lt;')
+ const st = m.stablecoin ? `稳定币 $${safe(m.stablecoin.mcapB)}B (13W ${m.stablecoin.mom13wPct > 0 ? '+' : ''}${safe(m.stablecoin.mom13wPct)}%)` : '稳定币数据暂缺'; const brk = m.midweekBreaker ? '<span class="tag short">🔴 周中防御触发</span>' : '<span class="tag long">🟢 周中防守正常</span>'; const g = m.of1Guidance || {}; el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">` + `<b style="color:var(--b);font-size:13px">📡 ${stale?'快照已过期':'每日快照'} · ${safe(m.regime)}</b>` + `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">${brk}<span class="muted mono">周线基准 ${m.weekAsOf}</span></span>` + `</div>` + `<div class="mono" style="color:#e2e8f0;margin-bottom:6px">` + `SPX 周线 ${m.spx.weekly} (40W ${m.spx.dev40Pct > 0 ? '+' : ''}${m.spx.dev40Pct}%) · ` + `NDX ${m.nasdaq.ndxWeekly} (40W ${m.nasdaq.ndxDev40Pct > 0 ? '+' : ''}${m.nasdaq.ndxDev40Pct}%) · ` + `DXY 最新日线 ${m.dxy.daily} / 周线 ${m.dxy.weekly} (26W ${m.dxy.mom26wPct > 0 ? '+' : ''}${m.dxy.mom26wPct}% · 双因子乘数 ${m.dxy.liqDualMult}x) · ` + `${st} · BTC 周线 $${m.btc.weekly} (40W $${m.btc.wma40}, 13W高 $${m.btc.high13w})` + `</div>` + `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">` + `<span style="color:var(--gold)">⚡ OF1 参考：<b>${safe(g.mode)}</b>（做多 ${safe(g.longRiskPct)}% / 做空 ${safe(g.shortRiskPct)}%）· ${safe(g.note)}</span>` + `<button type="button" class="pill active" id="syncMacroRiskBtn">一键同步至下方 OF1 计算器</button>` + `</div>`; const btn = $('syncMacroRiskBtn'); if(btn)btn.disabled=stale
+ if(btn)btn.onclick=()=>{
+ const dir=$('dirSelect').value==='auto'?LAST_SIGNAL?.of:Number($('dirSelect').value)
+ if(![1,-1].includes(dir)){btn.textContent='请先选择计算方向';return}
+ const risk=dir===1?g.longRiskPct:g.shortRiskPct
+ if(!Number.isFinite(risk)||risk<.2||risk>10)return
+ $('riskInput').value=String(risk);$('riskInput').dispatchEvent(new Event('input'));btn.textContent='已同步 '+risk+'%'
+ }
+ }catch{el.textContent='宏观快照同步失败，请刷新重试';publishMacro(null)}
+ finally{macroBusy=false}
+}
+window.addEventListener('message',e=>{if(e.source===$('weeklyFrame').contentWindow&&e.origin==='null'&&e.data?.weeklyRefresh)loadLiveMacro()})
+$('weeklyFrame').addEventListener('load',()=>{if(macroLast)publishMacro(macroLast);else loadLiveMacro()})
+$('refreshBtn').addEventListener('click',loadLiveMacro)
+setInterval(loadLiveMacro,300000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLiveMacro()})
+loadLiveMacro(); restore().then(refreshRecentBars);
 setInterval(()=>{updateQuarterClock();if(problem())health()},1000);
 setInterval(refreshTicker,5000);
 setInterval(refreshRecentBars,15000);
